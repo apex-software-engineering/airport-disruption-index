@@ -16,8 +16,10 @@ prints themselves, under this log.
   2026-11-24, verify as `MATCH`. So their proofs report `PENDING`, not `MATCH`. They could reach
   `MATCH` only through a verified correction revision of 2026-11-23, under the correction rules; a
   receipt conflict with such a revision would make them `MISMATCH`. Their prints are unchanged.
-  Follow-up: from 2026-11-29 the operator's Mac mini dispatches the v2.0.0 notice readback every 30
-  minutes until its proof reaches a Bitcoin block; the workflow's own schedule stays as a fallback.
+  Follow-up: from 2026-11-29 the operator's Mac mini dispatched the v2.0.0 notice readback every 30
+  minutes until its proof reached a Bitcoin block, which it did at 2026-11-29T00:29:04Z (block
+  978002). The workflow's own 15-minute schedule is removed by the registry change that records N
+  and B; the workflow stays for a manual run.
 
 <!-- /log -->
 
@@ -74,8 +76,10 @@ prints themselves, under this log.
     and older deployments that carry the superseded date are retired from rollback.
   - **Effective-date record.** This entry is demonstrably public on the site at N, the instant
     recorded once by a public readback of this notice in `notices/2.0.0.readback.json` on the
-    attestations branch and timestamped with OpenTimestamps. N and its proof's Bitcoin block time
-    are added to this entry by the follow-up registry change.
+    attestations branch and timestamped with OpenTimestamps. **It was public from
+    2026-11-29T00:16:53.625Z** (N; readback run `46205526180`, `notices/2.0.0.readback.json`). Its
+    proof first reached Bitcoin block 978002, at 2026-11-29T00:29:04Z (B), so v2.0.0's notice bound
+    is max(N, B) + 30 days = 2026-12-29T00:29:04Z, before it takes effect at 2027-01-01T00:00Z.
 
   Discussion: issue #11.
 

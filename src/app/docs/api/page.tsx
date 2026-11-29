@@ -108,7 +108,8 @@ export default async function ApiDocsPage() {
 				curl={`curl -s '${origin}${API_BASE}/history?from=${history.from}&to=${history.to}'`}
 				sample={history}>
 				Settled days in a date range, oldest first: status, value, GS-only value, coverage and print
-				hash, each with its print URL. Defaults to the 30 days ending yesterday; at most 366 days.
+				hash, each with its print URL. Defaults to the 30 days ending with the latest day whose
+				cutoff has passed; at most 366 days.
 			</Endpoint>
 
 			<Endpoint

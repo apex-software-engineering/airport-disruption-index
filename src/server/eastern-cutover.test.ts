@@ -507,6 +507,16 @@ describe('the running value across the cutover', () => {
 		expect(current.lastRound?.roundId).toBe('2027-01-01T05:00Z');
 	});
 
+	it('keeps the heartbeat when the first ET day starts at 05:00Z, before its first round (Sol #44 r1, finding 3)', async () => {
+		await collectAt('2027-01-01T04:55:03Z');
+		const current = await currentView(store, new Date('2027-01-01T05:00:30Z'));
+		expect(current).toMatchObject({
+			status: 'provisional',
+			date: E,
+			lastRound: { roundId: '2027-01-01T04:55Z', status: 'valid' },
+		});
+	});
+
 	it('runs the last UTC day under v1 until 00:00Z', async () => {
 		await collectAt('2026-12-31T23:55:03Z');
 		const current = await currentView(store, new Date('2026-12-31T23:59:00Z'));

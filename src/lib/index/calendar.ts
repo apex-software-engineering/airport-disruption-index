@@ -40,9 +40,7 @@ export type SettlementDay = { readonly release: Methodology; readonly window: Da
 /** The instants of day `label` under `release`'s day boundary, whether or not it governs it. */
 export function dayWindow(release: Methodology, label: DayLabel): DayWindow {
 	const start = dayStart(release, label);
-	// A UTC day is always 24 hours, which also keeps 9999-12-31 (whose next date has no label) valid.
-	const end =
-		release.parameters.day === 'utc' ? start + DAY_MS : dayStart(release, addDays(label, 1));
+	const end = dayEnd(release, label, start);
 	if (start % SLOT_MS !== 0 || (end - start) % HOUR_MS !== 0) {
 		throw new Error(`${label} under ${release.parameters.version} is not a whole number of hours`);
 	}
@@ -143,6 +141,21 @@ export function effectiveAt(
 	}
 	const predecessor = releases[index - 1] ?? release;
 	return dayWindow(predecessor, release.effectiveFrom).start;
+}
+
+/**
+ * The latest settlement day whose cutoff (`settlesAt`) has passed at `now`: where a history ends by
+ * default. Across the cutover it stays on v1's last day until the first ET day settles at 05:30Z
+ * the next morning. Null before any day has settled.
+ */
+export function latestSettledDay(now: Date): DayLabel | null {
+	const first = RELEASES[0]?.effectiveFrom;
+	if (first === undefined) throw new Error('the registry has no release');
+	for (let label = utcDateOf(now); label >= first; label = addDays(label, -1)) {
+		if (settlementReleaseOrNull(label) !== null && settlesAt(settlementDay(label).window) <= now)
+			return label;
+	}
+	return null;
 }
 
 /** v1 settlement rule 4: a new version is announced at least 30 days before it takes effect. */
@@ -253,6 +266,23 @@ const CORRECTION_WINDOW_MS = 24 * HOUR_MS;
  */
 export function correctionDeadline(settles: Date): Date {
 	return new Date(settles.getTime() + CORRECTION_WINDOW_MS);
+}
+
+/**
+ * The instant `label`, starting at `start`, ends in `release`'s boundary: the next day's start. A
+ * UTC day is always 24 hours. 9999-12-31, the last representable label, has no label after it: in
+ * a zone it is 24 hours too, once its offset is shown not to change during it.
+ */
+function dayEnd(release: Methodology, label: DayLabel, start: number): number {
+	const { day } = release.parameters;
+	if (day === 'utc') return start + DAY_MS;
+	const next = addDays(label, 1);
+	if (parseUtcDate(next) !== null) return dayStart(release, next);
+	const end = start + DAY_MS;
+	if (offsetMs(end - MINUTE_MS, day.timeZone) !== offsetMs(start, day.timeZone)) {
+		throw new Error(`${label} changes its offset in ${day.timeZone}, and no label follows it`);
+	}
+	return end;
 }
 
 /** The instant 00:00 local starts `label` in `release`'s boundary. */

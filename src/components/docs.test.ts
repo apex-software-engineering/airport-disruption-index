@@ -70,6 +70,14 @@ describe('docs rendering', () => {
 		expect(from).toContain('within those 12 hours');
 	});
 
+	it('states each announced release’s N on its incidents entry, as the registry has it', async () => {
+		const incidents = await renderDoc('incidents', FROM);
+		for (const later of RELEASES.slice(1)) {
+			if (later.announcedAt === null) continue;
+			expect(incidents).toContain(`It was public from\n${later.announcedAt}</strong>`);
+		}
+	});
+
 	it('refuses nested, stray or mismatched notice markers before hiding anything (Sol #39 r1, finding 4)', () => {
 		for (const malformed of [
 			// An unclosed outer block around a closed inner one: its tail must never leak early.

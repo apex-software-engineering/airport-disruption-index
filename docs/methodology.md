@@ -23,8 +23,8 @@ generated from `src/lib/index/methodology.ts`, the same constant the calculation
 as scheduled. v2.0.0, announced on the [incident log](#incident-log), is scheduled to govern the US
 Eastern (America/New_York) days from 2027-01-01, under the conditions its notice states. It changes
 only where a day begins and ends (see [Version history](#version-history)). The sections below
-describe v1.0.0 as it runs today; [Settlement rules](#settlement-rules) holds each version's rules,
-and `/api/v1/days/{date}` states the version of every day.
+describe v1.0.0, which governs the days to 2026-12-31; [Settlement rules](#settlement-rules) holds
+each version's rules, and `/api/v1/days/{date}` states the version of every day.
 
 ## Version history
 
@@ -33,9 +33,9 @@ and `/api/v1/days/{date}` states the version of every day.
   thresholds as percentages of the day's slots. Deadlines unchanged as durations from the day's end.
   Takes effect at 2027-01-01T00:00Z under v1.0.0 rule 4, with the first settlement day starting at
   05:00Z (00:00 EST). Settlement values clarified: only the panel totals are settlement values.
-  Parameter hash `a9fa10889b35417090d909d4f60d9cb9b429a9703d1b626c1c0a95182b7a76e6`. The instant the
-  notice became public, recorded by its readback, is added to the incident log entry by the
-  follow-up registry change.
+  Parameter hash `a9fa10889b35417090d909d4f60d9cb9b429a9703d1b626c1c0a95182b7a76e6`. The notice was
+  public from 2026-11-29T00:16:53.625Z (N, recorded by its readback), and its proof reached Bitcoin
+  block 978002 at 2026-11-29T00:29:04Z (B); the incident log entry states both.
 - **v1.0.0, UTC days 2026-11-17 to 2026-12-31.** As published. Parameter hash
   `e9ef6e94b84699bffefa850b78138355bb427563f6ae42a28567e0ec4303c363`.
 
@@ -667,6 +667,31 @@ These notes bind whoever deploys the index.
   rollback target must carry that notice: the incidents entry, the version-scoped rules, the
   `upcoming` block and the indicative series. A deployment from before it would withdraw the notice
   from the site without a withdrawal entry.
+
+<!-- notice 2.0.0 -->
+
+- **Deploy a cutover before it takes effect, and never late.** The registry change that activates a
+  cutover (cutover step 2: v2.0.0's `announcedAt` and v1.0.0's `effectiveUntil`) must be live in
+  production, with its deployment (commit and time) recorded on the release's incident log entry,
+  before the new release takes effect (`effectiveAt`, 2027-01-01T00:00Z for v2.0.0). If it is not
+  live by then, it is never promoted: the cutover is postponed by a fresh notice instead. A build
+  that activates the cutover after that instant would start the new release over an interval the old
+  one may already have collected.
+- **Never roll back past an activated cutover.** From that deployment on, no rollback target may
+  predate it: an older deployment would switch the new release off and keep collecting under the old
+  one past its last day. A postponement or a withdrawal is a later registry change, and its
+  deployment raises the floor again.
+- **Postponement and withdrawal.** Either is announced on the incident log no later than 14 days
+  before the release takes effect (2026-12-18T00:00Z for v2.0.0). A postponement is a **new
+  notice**: a new incidents entry, its own public readback record and proof (and registry fields for
+  them), and at least 30 days from that notice to the new effective day. The step-2 check
+  (`npm run verify-notice`) accepts the original record for a postponed release, since the day a
+  record announced may be earlier than the registry's, so the new notice is a process rule it does
+  not check. A withdrawal keeps N and B, restores v1.0.0's open end (`effectiveUntil` back to null)
+  and stops new indicative prints; the ones already published stay.
+
+<!-- /notice -->
+
 - **Never remove a release or an adapter.** Every entry in `src/lib/index/releases.ts` and
   `src/lib/index/adapters.ts` stays for as long as any receipt or print cites it. An adapter
   revision is frozen once any production receipt records it: a later fix is a new revision. Preview

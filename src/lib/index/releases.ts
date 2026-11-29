@@ -73,7 +73,7 @@ export const METHODOLOGY_V1 = {
 
 /**
  * v2: the civil day in America/New_York instead of the UTC day. Every other parameter is v1's.
- * Not yet announced (`announcedAt: null`), so it governs no day and collects no round.
+ * Announced by cutover step 2 (RELEASES below), it governs every day from 2027-01-01.
  */
 export const METHODOLOGY_V2 = {
 	version: '2.0.0',
@@ -124,12 +124,19 @@ export function release(
 }
 
 /**
- * v1 covers every day from the first live capture of the feed. v2's notice (cutover step 1,
- * docs/incidents.md) is published at 2026-11-29T00:00Z: from then its indicative series, the
- * `upcoming` block, the banner and the notice's doc passages are public. It is not announced
- * (`announcedAt` null until the readback's N is recorded), so it governs no day yet.
+ * v1 covers every day from the first live capture of the feed to 2026-12-31. v2's notice (cutover
+ * step 1, docs/incidents.md) was published at 2026-11-29T00:00Z. Cutover step 2 announces it:
+ * `announcedAt` is N, the readback record's `noticeAt` (`notices/2.0.0.readback.json` on the
+ * attestations branch, run 46205526180), and `announcedProofAt` and `announcedProofHeight` are the
+ * Bitcoin block its proof first reached (B). CI's step-2 check (`npm run verify-notice -- 2.0.0`)
+ * proves all three from the record. From E = 2027-01-01, v2 governs every day.
  */
 export const RELEASES: readonly Methodology[] = [
-	release(METHODOLOGY_V1, '2026-11-17'),
-	release(METHODOLOGY_V2, '2027-01-01', { noticePublishedAt: '2026-11-29T00:00:00.000Z' }),
+	release(METHODOLOGY_V1, '2026-11-17', { effectiveUntil: '2026-12-31' }),
+	release(METHODOLOGY_V2, '2027-01-01', {
+		noticePublishedAt: '2026-11-29T00:00:00.000Z',
+		announcedAt: '2026-11-29T00:16:53.625Z',
+		announcedProofAt: '2026-11-29T00:29:04.000Z',
+		announcedProofHeight: 978002,
+	}),
 ];
