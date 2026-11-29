@@ -1,3 +1,14 @@
+<!-- repo 2.0.0 -->
+
+> **Reading this file on GitHub?** It holds the text of every version at once; each passage is
+> marked, invisibly here, with the version and the instant it applies to. v1.0.0 governs the UTC
+> days 2026-11-17 to 2026-12-31 and v2.0.0 the US Eastern days from 2027-01-01, and the v1.0.0
+> description is in [methodology-v1.md](methodology-v1.md). On the site's
+> [methodology page](https://airports.apexsofteng.com/methodology) the primary description follows
+> the version in effect (v1.0.0 until 2027-01-01T00:00Z, v2.0.0 from then, with v1.0.0's in an
+> annex), while both versions' settlement rules are shown from the notice on.
+
+<!-- /repo -->
 <!-- before-notice 2.0.0 -->
 
 # Airport Disruption Index — methodology v1.0.0
@@ -9,15 +20,27 @@
 
 <!-- /notice -->
 
+<!-- before-effect 2.0.0 -->
+
 The Airport Disruption Index (ADI) counts **airport-minutes under an active FAA ground stop (GS) or
 ground delay program (GDP)** across a fixed panel of 20 US hub airports, per UTC day. It is built to
 be cited as a settlement source: every number can be recomputed by anyone from archived, hashed
 source data.
 
+<!-- /before-effect -->
+<!-- effect 2.0.0 -->
+
+The Airport Disruption Index (ADI) counts **airport-minutes under an active FAA ground stop (GS) or
+ground delay program (GDP)** across a fixed panel of 20 US hub airports, per US Eastern
+(America/New_York) day, an **ET day**. It is built to be cited as a settlement source: every number
+can be recomputed by anyone from archived, hashed source data.
+
+<!-- /effect -->
+
 The machine-readable parameters, with their hash, are served at `GET /api/v1/methodology`. They are
 generated from `src/lib/index/methodology.ts`, the same constant the calculation code reads.
 
-<!-- notice 2.0.0 -->
+<!-- upcoming 2.0.0 -->
 
 **Versions.** v1.0.0 governs the UTC days from 2026-11-17, through 2026-12-31 if v2.0.0 takes effect
 as scheduled. v2.0.0, announced on the [incident log](#incident-log), is scheduled to govern the US
@@ -39,19 +62,50 @@ each version's rules, and `/api/v1/days/{date}` states the version of every day.
 - **v1.0.0, UTC days 2026-11-17 to 2026-12-31.** As published. Parameter hash
   `e9ef6e94b84699bffefa850b78138355bb427563f6ae42a28567e0ec4303c363`.
 
-<!-- /notice -->
+<!-- /upcoming -->
+<!-- effect 2.0.0 -->
+
+**Versions.** v2.0.0 governs the US Eastern (America/New_York) days from 2027-01-01; v1.0.0 governed
+the UTC days 2026-11-17 to 2026-12-31. They differ only in where a day begins and ends (see
+[Version history](#version-history)). The sections below describe v2.0.0, and v1.0.0's description
+is kept unchanged in the [annex](#annex-methodology-v100-utc-days-2026-11-17-to-2026-12-31) at the
+end of this page. [Settlement rules](#settlement-rules) holds each version's rules, and
+`/api/v1/days/{date}` states the version of every day.
+
+## Version history
+
+- **v2.0.0, ET days from 2027-01-01, announced 2026-11-29.** Day boundary UTC → America/New_York.
+  Slots per day 288 → 276, 288 or 300. Coverage thresholds as percentages of the day's slots.
+  Deadlines unchanged as durations from the day's end. Took effect at 2027-01-01T00:00Z under v1.0.0
+  rule 4, with the first settlement day starting at 05:00Z (00:00 EST). Settlement values clarified:
+  only the panel totals are settlement values. Parameter hash
+  `a9fa10889b35417090d909d4f60d9cb9b429a9703d1b626c1c0a95182b7a76e6`. The notice was public from
+  2026-11-29T00:16:53.625Z (N, recorded by its readback), and its proof reached Bitcoin block 978002
+  at 2026-11-29T00:29:04Z (B); the incident log entry states both.
+- **v1.0.0, UTC days 2026-11-17 to 2026-12-31.** As published. Parameter hash
+  `e9ef6e94b84699bffefa850b78138355bb427563f6ae42a28567e0ec4303c363`.
+
+<!-- /effect -->
+
+<!-- before-effect 2.0.0 -->
+
+<!-- include methodology-v1.md -->
+
+<!-- /before-effect -->
+<!-- effect 2.0.0 -->
 
 ## What is published
 
-| Series                 | Definition                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| **ADI** (headline)     | Airport-minutes with an active GS **or** GDP at a panel airport.             |
-| **ADI-GS** (sub-index) | Airport-minutes with an active GS at a panel airport. GDPs are not counted.  |
-| Per-airport breakdown  | Both series for each of the 20 airports.                                     |
-| Hourly running value   | Both series per UTC hour, for today (`/api/v1/current`) and in every print.  |
-| Daily settlement print | The immutable, hashed value for a UTC day, published after the cutoff below. |
+| Series                 | Definition                                                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **ADI** (headline)     | Airport-minutes with an active GS **or** GDP at a panel airport.                                                                        |
+| **ADI-GS** (sub-index) | Airport-minutes with an active GS at a panel airport. GDPs are not counted.                                                             |
+| Per-airport breakdown  | Both series for each of the 20 airports, in every print with a value.                                                                   |
+| Hourly running value   | Both series per hour of the day (23 to 25), for today (`/api/v1/current`) and in every print with a value (a suspended print has none). |
+| Daily settlement print | The immutable, hashed value for an ET day, published after the cutoff below.                                                            |
 
-The range of each daily value is 0 to 28,800 (20 airports × 1,440 minutes).
+The range of each daily value is 0 to 20 airports × the day's minutes: 28,800 on an ordinary day,
+27,600 on the 23-hour day in March and 30,000 on the 25-hour day in November.
 
 ## The panel
 
@@ -65,8 +119,8 @@ in rank order:
 Why this panel: the Core 30 is the FAA's own list of airports with significant activity, so the
 panel is not our selection; enplanements are a published, auditable ranking; 20 airports keeps the
 index focused on the hubs whose disruptions propagate through the system. Codes are FAA 3-letter
-identifiers, which is what the source feed uses. The panel is fixed for v1. Changing it is a
-methodology release and a level break (see Versioning).
+identifiers, which is what the source feed uses. The panel is fixed for v2.0.0, as it was for
+v1.0.0. Changing it is a methodology release and a level break (see Versioning).
 
 ## Source
 
@@ -103,12 +157,17 @@ One source: the FAA NAS Status airport feed,
 
 The index is **sample-based**. The feed carries no start times, and its GS `End_Time` is
 airport-local text with no date. Neither is used: a program counts only in slots where a valid
-observation shows it, and nothing is inferred from `End_Time`, `Avg` or `Max`. Those fields are kept
-verbatim in the receipt for reference.
+observation shows it, or where the carry ladder carries that observation (at most two slots; see
+[Carry/suspend ladder](#carrysuspend-ladder)), and nothing is inferred from `End_Time`, `Avg` or
+`Max`. Those fields are kept verbatim in the receipt for reference.
 
 ## Rounds and slots
 
-- The day is the **UTC** day, divided into **288 five-minute slots**.
+- The day is the **US Eastern (America/New_York) civil day**, `[00:00, 24:00)` local time, divided
+  into five-minute slots: **288** on an ordinary day, **276** on the second Sunday of March (23
+  hours) and **300** on the first Sunday of November (25 hours); see the
+  [DST annex](#dst-annex-normative-for-v200). New York changes its offset only on the hour, so every
+  slot still starts on a five-minute UTC boundary.
 - A **round** is one poll of the feed. It belongs to slot `floor(fetchedAt, 5 min)`, where
   `fetchedAt` is when the whole response body arrived. Its id is the slot start at minute precision,
   e.g. `2026-11-17T20:45Z`.
@@ -133,7 +192,7 @@ ordinary skew. An invalid round counts as **not received**.
 
 **Quorum is 1, by design.** This is a single-source index. There is no second source to vote
 against, so a round stands or falls on its own checks. The undocumented `/api/airport-events` JSON
-is noted in [sources.md](sources.md) as a possible future cross-check; it is not used in v1.
+is noted in [sources.md](sources.md) as a possible future cross-check; it is not used.
 
 ### One round per slot
 
@@ -145,11 +204,11 @@ replaces it. Precedence is the order of writes to the archive, not fetch times.
 **Admission deadline.** Before any storage I/O, the collector checks that it is earlier than **60
 seconds after the end** of the round's slot; a round that fails this check is not stored. The check
 is on admission, so an admitted write can finish later: the collect function runs for at most 60 s,
-so the last admitted write of day D (slot 23:55Z, admitted until D+1 00:01Z) is done by about
-00:02Z, at least 28 minutes before the 00:30Z settlement cutoff. Every receipt a print reads is
-therefore final. The API serves a valid receipt and its raw body with immutable cache headers,
-because a valid receipt is never replaced, and an invalid one (or the 404 for its missing body) with
-`no-store`.
+so the last admitted write of ET day D (slot 23:55 ET, admitted until 00:01 ET the next day) is done
+by about 00:02 ET, at least 28 minutes before the settlement cutoff at 00:30 ET. Every receipt a
+print reads is therefore final. The API serves a valid receipt and its raw body with immutable cache
+headers, because a valid receipt is never replaced, and an invalid one (or the 404 for its missing
+body) with `no-store`.
 
 ## Airport-minutes
 
@@ -172,42 +231,59 @@ Each slot has one status:
 Carrying never extends past 2 slots, never guesses, and never extrapolates. An all-clear state
 carries the same way as an active one.
 
-**The ladder restarts each UTC day** (refinement): slot 0 never carries from the previous day's
-slot 287. A day's print therefore depends only on that day's receipts, which makes it independently
+**The ladder restarts each ET day** (refinement): slot 0 never carries from the previous day's last
+slot. A day's print therefore depends only on that day's receipts, which makes it independently
 reproducible from one day of data.
 
 ## Coverage and day status
 
-Coverage = valid rounds / 288. Carried slots do not count. Status is compared in integers
-(`valid × 100 ≥ threshold × 288`), so float rounding cannot move a boundary:
+Coverage = valid rounds / the day's slots (276, 288 or 300). Carried slots do not count. Status is
+compared in integers (`valid × 100 ≥ threshold × slots`), so float rounding cannot move a boundary:
 
-| Status      | Coverage        | Valid rounds | Print                                     |
-| ----------- | --------------- | ------------ | ----------------------------------------- |
-| `final`     | ≥ 95%           | ≥ 274        | Value published, settlement-eligible      |
-| `degraded`  | ≥ 80% and < 95% | 231–273      | Value published, flagged, does not settle |
-| `suspended` | < 80%           | ≤ 230        | **No settlement value**, only the reason  |
+| Status      | Coverage        | Valid rounds (276 / 288 / 300 slots) | Print                                     |
+| ----------- | --------------- | ------------------------------------ | ----------------------------------------- |
+| `final`     | ≥ 95%           | ≥ 263 / ≥ 274 / ≥ 285                | Value published, settlement-eligible      |
+| `degraded`  | ≥ 80% and < 95% | 221–262 / 231–273 / 240–284          | Value published, flagged, does not settle |
+| `suspended` | < 80%           | ≤ 220 / ≤ 230 / ≤ 239                | **No settlement value**, only the reason  |
+
+These counts hold for a day whose rounds are all under v2.0.0: a single round recorded under another
+methodology suspends the day whatever its coverage, and a suspended print carries no value,
+per-airport minutes or hourly series, only its reason (see [Settlement rules](#settlement-rules)).
 
 `coverage.percent` in responses is rounded to 2 decimals for display. Status comes from the integer
 count.
 
 ## Settlement
 
-- Day D settles at **D+1 00:30Z** (the cutoff), and its print is published by **D+1 01:30Z** (the
-  publication deadline). A cron builds the print at 00:30Z and runs again at 00:45Z and 01:00Z.
-  Every settle run, these and the later ones from 04:30Z to 06:00Z, retries each day whose cutoff
-  passed in the last 48 hours, so a missed run is recovered the same morning. A run after the print
-  exists changes nothing, and no run ever overwrites a print. See
+- ET day D settles **30 minutes after it ends**, at 00:30 ET on the next day (05:30Z in winter,
+  04:30Z in summer; the cutoff), and its print is published by **90 minutes after it ends**, 01:30
+  ET (the publication deadline). Settle runs at 04:30Z, 04:45Z, 05:00Z, 05:30Z, 05:45Z and 06:00Z
+  build the print once its cutoff has passed. Every settle run, these and the 00:30Z, 00:45Z and
+  01:00Z ones, retries each day whose cutoff passed in the last 48 hours, so a missed run is
+  recovered the same morning. A run after the print exists never changes it: it only repairs the
+  day's entry in the history index if that is missing or stale. No run ever overwrites a print. See
   [Settlement rules](#settlement-rules).
-- The print is built only from day D's stored receipts, each checked against its own `receiptHash`
-  first. The day index that serves the running value is a cache of those receipts: each collect
-  reconciles it against a listing of the day's receipts, and settlement rebuilds it. Settlement
-  never reads it. No round can be added after the last slot's admission deadline (D+1 00:01Z),
-  because a round's slot is set by its fetch time.
-- A **print** (`GET /api/v1/days/{date}`) contains: date, revision, correction (null on revision 1;
-  see [Revisions](#revisions)), methodology version, parameter hash, `settlesAt`, coverage, the
-  result (status, value, GS-only value, per-airport minutes and hourly series, or for a suspended
-  day only a reason), every round's id, status and `receiptHash`, and `printHash`.
+- The print is built only from the stored receipts whose slots fall in day D's window, read from
+  both UTC partitions the window spans, each checked against its own `receiptHash` first. The day
+  indexes that serve the running value are caches kept by collection: settlement never reads or
+  rebuilds them. No round can be added after the last slot's admission deadline (one minute after
+  the day ends), because a round's slot is set by its fetch time.
+- A **print** (`GET /api/v1/days/{date}`, schema `adi.daily-print/2`) contains: date, `standing`
+  (`settlement`), `day` (`America/New_York`), the day's window (`start`, `end`), revision,
+  correction (null on revision 1; see [Revisions](#revisions)), methodology version, parameter hash,
+  `settlesAt`, coverage, the result (status, value, GS-only value, per-airport minutes and hourly
+  series, or for a suspended day only a reason), every round's id, status and `receiptHash`, and
+  `printHash`.
 - `printHash` = sha256 of the canonical JSON of the print without `printHash`.
+
+**The transition interval.** v2.0.0 took effect at 2027-01-01T00:00Z, the end of v1.0.0's last UTC
+day, and its first ET day starts at 05:00Z (00:00 EST). The five hours between,
+`[2027-01-01T00:00Z, 05:00Z)` (60 slots), belong to no settlement day: their rounds are collected
+under v2.0.0 and archived, and `/api/v1/current` reports the transition. The attest workflow pins
+their receipt list once, after the fact, in `transition/2027-01-01.json` on the attestations branch,
+but only once its checks pass: the deployment collects under v2.0.0, the last indicative day
+rebuilds, and its gap receipts equal the archive's. Without the pin, the last indicative day's proof
+is `PARTIAL` and lists the gap receipts as unpinned (see [Reproducing](#reproducing)).
 
 ### Revisions
 
@@ -218,6 +294,8 @@ a correction issued after its window (rule 8). The original stays published (`re
 response lists every revision; `print` is the latest). Corrections exist for operational faults such
 as a misconfigured deployment. They are never used to apply a later methodology to past days. Who
 may issue one, and until when, is under [Settlement rules](#settlement-rules).
+
+<!-- /effect -->
 
 ## Settlement rules
 
@@ -318,6 +396,14 @@ prohibition: no v1 day is reprinted under v2.
 ### Settlement rules, v1.0.0 (UTC days 2026-11-17 to 2026-12-31)
 
 <!-- /notice -->
+<!-- effect 2.0.0 -->
+
+Where these rules refer to the description of the index ("described above"), that is v1.0.0's
+description, in the [annex](#annex-methodology-v100-utc-days-2026-11-17-to-2026-12-31) at the end of
+this page: its [Revisions](#revisions-v100), for instance, which rule 8 cites, read word for word as
+v2.0.0's.
+
+<!-- /effect -->
 
 These rules decide what a contract that cites the index settles on. Where a rule and the rest of
 this document disagree, the rule wins and the disagreement is a documentation bug.
@@ -417,10 +503,23 @@ shape), while what is measured, the formula and every parameter stay the same.
   from the monitor's first alert. The clock starts at detection (the monitor's first alert). A
   business day is a US federal business day in America/New_York.
 
+<!-- before-effect 2.0.0 -->
+
 **A methodology change** is anything that changes what is measured or how: a parameter, the panel,
 or how events become airport-minutes. It is a new version with a new parameter hash (see
 [Versioning](#versioning)), announced on the [incident log](#incident-log) at least 30 days before
 it takes effect, and it takes effect at 00:00Z of a UTC day under rule 4.
+
+<!-- /before-effect -->
+<!-- effect 2.0.0 -->
+
+**A methodology change** is anything that changes what is measured or how: a parameter, the panel,
+or how events become airport-minutes. It is a new version with a new parameter hash (see
+[Versioning](#versioning)), announced on the [incident log](#incident-log) at least 30 days before
+it takes effect, and it takes effect at the start of a day under rule 4: 00:00 America/New_York
+under v2.0.0.
+
+<!-- /effect -->
 
 ## Receipts
 
@@ -440,8 +539,18 @@ could be read. Last is `receiptHash`, the sha256 of the canonical JSON of the re
 Canonical JSON: object keys sorted by UTF-16 code unit at every depth, no whitespace, numbers in
 JavaScript's shortest round-trip form, non-finite numbers rejected. Hashes are lowercase hex sha256.
 
+<!-- before-effect 2.0.0 -->
+
 The **parameter hash** is the sha256 of the canonical JSON of the methodology parameters. For v1.0.0
 it is:
+
+<!-- /before-effect -->
+<!-- effect 2.0.0 -->
+
+The **parameter hash** is the sha256 of the canonical JSON of the methodology parameters. For v2.0.0
+it is `a9fa10889b35417090d909d4f60d9cb9b429a9703d1b626c1c0a95182b7a76e6`; for v1.0.0 it was:
+
+<!-- /effect -->
 
 `e9ef6e94b84699bffefa850b78138355bb427563f6ae42a28567e0ec4303c363`
 
@@ -542,6 +651,8 @@ merge commits, with no bypass, so its history only grows and stays linear. That 
 the ruleset: the workflow's `GITHUB_TOKEN` can write anywhere in the repo, and the workflow chooses
 to push only there.
 
+<!-- before-effect 2.0.0 -->
+
 At 01:45Z the attest workflow (`.github/workflows/attest.yml`) reconciles the last 7 days ending
 yesterday. For each settled day whose current print has no attestation, it reproduces the print from
 the public API and, only on `MATCH`, writes `{date}.r{revision}.json`:
@@ -550,6 +661,22 @@ the public API and, only on `MATCH`, writes `{date}.r{revision}.json`:
 the order the print lists them, joined by `\n`), `parameterHash`, `methodologyVersion` and
 `deployedCommit` (the `X-Deployed-Commit` header of the same `/api/v1/days/{date}` response; null
 when the deployment could not say).
+
+<!-- /before-effect -->
+<!-- effect 2.0.0 -->
+
+At 05:45Z and again at 06:45Z the attest workflow (`.github/workflows/attest.yml`) reconciles the
+last 7 ET days ending yesterday, each once its print is published (01:30 ET: 05:30Z in summer,
+06:30Z in winter). Its 01:45Z run, which reconciled v1.0.0's UTC days, stays until 2026-12-31 is
+attested. For each settled day whose current print has no attestation, it reproduces the print from
+the public API and, only on `MATCH`, writes `{date}.r{revision}.json`:
+
+`schema`, `date`, `revision`, `printHash`, `roundsDigest` (sha256 of the print's receipt hashes in
+the order the print lists them, joined by `\n`), `parameterHash`, `methodologyVersion` and
+`deployedCommit` (the `X-Deployed-Commit` header of the same `/api/v1/days/{date}` response; null
+when the deployment could not say).
+
+<!-- /effect -->
 
 It stamps the file with [OpenTimestamps](https://opentimestamps.org), commits the proof beside it as
 `{date}.r{revision}.json.ots`, and fails the run for any day it cannot attest. The check, the
@@ -564,6 +691,8 @@ deployed-commit check warns once per new attestation, not again later; and the t
 blocks up at mempool.space, so an outage there fails the run loudly, by design, and the next run
 retries.
 
+<!-- before-effect 2.0.0 -->
+
 **Publication cutoff.** The attestation for revision 1 of day D counts only if the earliest Bitcoin
 block its proof reaches reports a header time before **D+2 00:00Z**. A correction (revision 2 or
 later) must be stamped within **48 hours of that revision's issue time**, as recorded in the print's
@@ -576,6 +705,27 @@ independently of the operator, so a rewritten attestation would need a new and l
 which the cutoff exposes. What this does not cover: between settlement (D+1 00:30Z) and the first
 stamp at 01:45Z the operator could still rewrite a print before it is attested. That window is about
 75 minutes a day, longer when GitHub starts the scheduled run late.
+
+<!-- /before-effect -->
+<!-- effect 2.0.0 -->
+
+**Publication cutoff.** The attestation for revision 1 of day D counts only if the earliest Bitcoin
+block its proof reaches reports a header time before **24 hours after D ends** (05:00Z on D+2 in
+winter, 04:00Z in summer). A correction (revision 2 or later) must be stamped within **48 hours of
+that revision's issue time**, as recorded in the print's `correction.issuedAt` (`correction` is null
+on revision 1). The check is against the header time the block's miner reported, not a wall clock.
+Consensus only bounds it: it must be later than the median of the previous 11 blocks' times, and no
+more than two hours ahead of the network's time when the block was accepted. So the cutoff is a rule
+about that reported time, and says only roughly when the attestation existed. The OpenTimestamps
+calendars keep the first commitment they receive, independently of the operator, so a rewritten
+attestation would need a new and later timestamp, which the cutoff exposes. What this does not
+cover: between settlement (00:30 ET: 05:30Z in winter, 04:30Z in summer) and the first attest run
+after the print exists, the operator could still rewrite a print before it is attested. That run is
+05:45Z, or 06:45Z for a winter print a settle retry makes after 05:45Z (the 05:45Z run leaves a
+print not due until 06:30Z to the next run): 15 to 75 minutes in winter, 75 in summer, longer when a
+run starts late.
+
+<!-- /effect -->
 
 A fresh proof is pending until a calendar's Bitcoin transaction confirms, usually within a few
 hours. Each run upgrades pending proofs so they stop needing a calendar. Until then the
@@ -720,8 +870,58 @@ These notes bind whoever deploys the index.
 4. After the first v2 day prints, run `npm run reproduce` on it and on the last v1 day; both must
    print `MATCH`.
 
+<!-- before-effect 2.0.0 -->
+
 ## Out of scope for v1
+
+<!-- /before-effect -->
+<!-- effect 2.0.0 -->
+
+## Out of scope
+
+<!-- /effect -->
 
 - Backfill before the first production round: see "History / backfill" in [sources.md](sources.md).
 - Ground stop end times, delay magnitudes (`Avg`/`Max`), closures, arrival/departure delays and
   airspace flow programs.
+
+<!-- effect 2.0.0 -->
+
+## Annex: methodology v1.0.0 (UTC days 2026-11-17 to 2026-12-31)
+
+v1.0.0 governed the UTC days 2026-11-17 to 2026-12-31. Its description is kept here as it stood on
+its last day, unchanged except for its headings, because its prints keep citing it. Its settlement
+rules are under [Settlement rules](#settlement-rules).
+
+The Airport Disruption Index (ADI) counts **airport-minutes under an active FAA ground stop (GS) or
+ground delay program (GDP)** across a fixed panel of 20 US hub airports, per UTC day. It is built to
+be cited as a settlement source: every number can be recomputed by anyone from archived, hashed
+source data.
+
+<!-- include methodology-v1.md annex v1.0.0 -->
+
+### Attestations (v1.0.0)
+
+At 01:45Z the attest workflow (`.github/workflows/attest.yml`) reconciles the last 7 days ending
+yesterday. For each settled day whose current print has no attestation, it reproduces the print from
+the public API and, only on `MATCH`, writes `{date}.r{revision}.json`:
+
+`schema`, `date`, `revision`, `printHash`, `roundsDigest` (sha256 of the print's receipt hashes in
+the order the print lists them, joined by `\n`), `parameterHash`, `methodologyVersion` and
+`deployedCommit` (the `X-Deployed-Commit` header of the same `/api/v1/days/{date}` response; null
+when the deployment could not say).
+
+**Publication cutoff.** The attestation for revision 1 of day D counts only if the earliest Bitcoin
+block its proof reaches reports a header time before **D+2 00:00Z**. A correction (revision 2 or
+later) must be stamped within **48 hours of that revision's issue time**, as recorded in the print's
+`correction.issuedAt` (`correction` is null on revision 1). The check is against the header time the
+block's miner reported, not a wall clock. Consensus only bounds it: it must be later than the median
+of the previous 11 blocks' times, and no more than two hours ahead of the network's time when the
+block was accepted. So the cutoff is a rule about that reported time, and says only roughly when the
+attestation existed. The OpenTimestamps calendars keep the first commitment they receive,
+independently of the operator, so a rewritten attestation would need a new and later timestamp,
+which the cutoff exposes. What this does not cover: between settlement (D+1 00:30Z) and the first
+stamp at 01:45Z the operator could still rewrite a print before it is attested. That window is about
+75 minutes a day, longer when GitHub starts the scheduled run late.
+
+<!-- /effect -->

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { METHODOLOGY_V1, METHODOLOGY_V2, RELEASES, release } from '@/lib/index/releases';
+import { addDays } from '@/lib/index/time';
 import { noticeDate, noticeHeadline } from '@/lib/notice-readback';
 
 import {
@@ -11,6 +12,7 @@ import {
 	headingId,
 	readDoc,
 	renderDoc,
+	resolveIncludes,
 	siteHref,
 } from './docs';
 
@@ -170,6 +172,204 @@ describe('docs rendering', () => {
 					expect(rendered[route ?? ''], `${route}#${hash}`).toContain(`id="${hash}"`);
 				}
 			}
+		},
+	);
+});
+
+describe('the methodology described by the version in effect', () => {
+	const LAST_V1 = new Date('2026-12-31T23:59:59.999Z');
+	const E_AT = new Date('2027-01-01T00:00:00.000Z');
+	const FIRST_ET_DAY = new Date('2027-01-01T05:00:00.000Z');
+	const doc =
+		'<!-- before-effect 2.0.0 -->\nv1 runs\n<!-- /before-effect -->\n' +
+		'<!-- effect 2.0.0 -->\nv2 runs\n<!-- /effect -->\n';
+	const registry = (
+		schedule: { announcedAt?: string | null; withdrawn?: boolean },
+		effectiveFrom = '2027-01-01',
+	) => [
+		release(METHODOLOGY_V1, '2026-11-17', {
+			effectiveUntil: schedule.announcedAt === null ? null : addDays(effectiveFrom, -1),
+		}),
+		release(METHODOLOGY_V2, effectiveFrom, {
+			noticePublishedAt: '2026-11-29T00:00:00.000Z',
+			announcedAt: '2026-11-29T00:16:53.625Z',
+			announcedProofAt: '2026-11-29T00:29:04.000Z',
+			announcedProofHeight: 978002,
+			...schedule,
+		}),
+	];
+
+	it('switches at the effective instant, not at the notice instant or the first ET day', () => {
+		expect(gateNotices(doc, FROM)).toBe('v1 runs\n');
+		expect(gateNotices(doc, LAST_V1)).toBe('v1 runs\n');
+		expect(gateNotices(doc, E_AT)).toBe('v2 runs\n');
+		expect(gateNotices(doc, FIRST_ET_DAY)).toBe('v2 runs\n');
+	});
+
+	it('keeps v1 described while v2 is not announced, once it is withdrawn, and until a postponed day', () => {
+		expect(gateNoticesIn(doc, E_AT, registry({ announcedAt: null }))).toBe('v1 runs\n');
+		expect(gateNoticesIn(doc, E_AT, registry({ withdrawn: true }))).toBe('v1 runs\n');
+		const postponed = registry({}, '2027-02-01');
+		expect(gateNoticesIn(doc, E_AT, postponed)).toBe('v1 runs\n');
+		expect(gateNoticesIn(doc, new Date('2027-02-01T00:00:00.000Z'), postponed)).toBe('v2 runs\n');
+	});
+
+	it('shows the notice period’s own passages only from the notice until the release takes effect', () => {
+		const upcoming = '<!-- upcoming 2.0.0 -->\nscheduled\n<!-- /upcoming -->\n';
+		expect(gateNotices(upcoming, BEFORE)).toBe('');
+		expect(gateNotices(upcoming, FROM)).toBe('scheduled\n');
+		expect(gateNotices(upcoming, LAST_V1)).toBe('scheduled\n');
+		expect(gateNotices(upcoming, E_AT)).toBe('');
+		expect(gateNoticesIn(upcoming, LAST_V1, registry({ withdrawn: true }))).toBe('');
+		expect(gateNoticesIn(upcoming, E_AT, registry({}, '2027-02-01'))).toBe('scheduled\n');
+	});
+
+	it('states the versions as scheduled until E, and as in effect from it (#51, checklist 1)', async () => {
+		const flat = async (now: Date) => (await renderDoc('methodology', now)).replace(/\s+/g, ' ');
+		const scheduled = await flat(LAST_V1);
+		expect(scheduled).toContain('is scheduled to govern the US Eastern');
+		expect(scheduled).toContain('v2.0.0, scheduled for ET day 2027-01-01');
+		for (const now of [E_AT, FIRST_ET_DAY]) {
+			const page = await flat(now);
+			// The annex keeps v1's own words ("the scheduled run"); the description above it does not.
+			const inEffect = page.slice(0, page.indexOf('id="annex-methodology-v100'));
+			expect(inEffect).toContain('The sections below describe v2.0.0');
+			expect(inEffect).toContain('v2.0.0, ET days from 2027-01-01, announced 2026-11-29');
+			expect(inEffect).not.toContain('scheduled');
+		}
+	});
+
+	it('refuses malformed or nested effect markers', () => {
+		for (const malformed of [
+			// Not at the start of its line, so it is not a marker on a line of its own (Sol #51 r1, finding 6).
+			'text <!-- effect 2.0.0 -->\nv2\n<!-- /effect -->\n',
+			// Never closed by `-->`, which would leave what follows it shown (Sol #51 r1, finding 6).
+			'<!-- before-effect 2.0.0 -->\nv1\n<!-- /before-effect -->\n<!-- effect 2.0.0\nv2 before E\n',
+			'<!-- effect 2.0.0 -->\na\n',
+			'<!--effect 2.0.0 -->\na\n<!-- /effect -->\n',
+			'<!-- effect 2.0.0 -->\na\n<!-- /before-effect -->\n',
+			'<!-- notice 2.0.0 -->\n<!-- effect 2.0.0 -->\na\n<!-- /effect -->\n<!-- /notice -->\n',
+			'<!-- effect 9.9.9 -->\na\n<!-- /effect -->\n',
+		]) {
+			expect(() => gateNotices(malformed, E_AT), malformed).toThrow();
+		}
+	});
+
+	it('names the cutover’s dates as the registry has them, so changing those fails here first (Sol #51 r1, finding 3)', () => {
+		// docs/methodology.md and methodology-v1.md state these dates in prose (the transition, the
+		// gap pin, the annex's range). A postponement or withdrawal changes them in the registry, and
+		// must change that prose in the same PR: this fails the moment the registry moves.
+		const [v1, v2] = RELEASES;
+		expect([v1?.effectiveUntil, v2?.effectiveFrom, v2?.announcedAt, v2?.announcedProofAt]).toEqual([
+			'2026-12-31',
+			'2027-01-01',
+			'2026-11-29T00:16:53.625Z',
+			'2026-11-29T00:29:04.000Z',
+		]);
+		expect(v2?.withdrawn).toBe(false);
+	});
+
+	it('shows no note meant for readers of the source file', async () => {
+		for (const now of [LAST_V1, E_AT]) {
+			expect(await renderDoc('methodology', now)).not.toContain('Reading this file on GitHub');
+		}
+	});
+
+	it('describes v1 until 2027-01-01T00:00Z and v2 from then, with v1 in its annex', async () => {
+		// Whitespace collapsed, so a phrase that wraps in the source still matches.
+		const flat = async (now: Date) => (await renderDoc('methodology', now)).replace(/\s+/g, ' ');
+		const before = await flat(LAST_V1);
+		expect(before).toContain('The day is the <strong>UTC</strong> day');
+		expect(before).not.toContain('Annex: methodology v1.0.0');
+		expect(before).not.toContain('ET day D settles');
+		for (const now of [E_AT, FIRST_ET_DAY]) {
+			const from = await flat(now);
+			const annex = from.indexOf('id="annex-methodology-v100-utc-days-2026-11-17-to-2026-12-31"');
+			expect(annex).toBeGreaterThan(0);
+			const body = from.slice(0, annex);
+			expect(body).toContain('per US Eastern (America/New_York) day');
+			expect(body).toContain('ET day D settles <strong>30 minutes after it ends</strong>');
+			expect(body).toContain('a9fa10889b35417090d909d4f60d9cb9b429a9703d1b626c1c0a95182b7a76e6');
+			expect(body).not.toContain('The day is the <strong>UTC</strong> day');
+			expect(body).not.toContain('D+1 00:30Z');
+			expect(from.slice(annex)).toContain('The day is the <strong>UTC</strong> day');
+		}
+	});
+
+	it('keeps the v1 description verbatim in the annex, only its headings renamed (Opus #51 r1, finding 1)', async () => {
+		const markdown = await readDoc('methodology');
+		const v1 = [
+			...markdown.matchAll(
+				/<!-- before-effect 2\.0\.0 -->\n\n([\s\S]*?)\n\n<!-- \/before-effect -->/g,
+			),
+		].map((match) => match[1] ?? '');
+		const [intro, body, , , attestations, cutoff] = v1;
+		expect(body?.startsWith('## What is published')).toBe(true);
+		expect(attestations?.startsWith('At 01:45Z the attest workflow')).toBe(true);
+		expect(cutoff?.startsWith('**Publication cutoff.**')).toBe(true);
+		const annexStart = markdown.indexOf('## Annex: methodology v1.0.0');
+		const annex = markdown.slice(annexStart, markdown.indexOf('<!-- /effect -->', annexStart));
+		// Headings renamed, and links to them retargeted, exactly as the annex include does.
+		const renamed = (body ?? '')
+			.replace(/^(#{2,3}) (.*)$/gm, '#$1 $2 (v1.0.0)')
+			.replaceAll('](#revisions)', '](#revisions-v100)');
+		expect(annex).toContain(`${intro}\n\n${renamed}`);
+		expect(annex).toContain('[Revisions](#revisions-v100)');
+		expect(annex).not.toContain('](#revisions)');
+		expect(annex).toContain(`### Attestations (v1.0.0)\n\n${attestations}\n\n${cutoff}`);
+		expect(annex).not.toMatch(/PROVISIONAL/);
+	});
+
+	it.each([LAST_V1, E_AT, FIRST_ET_DAY])('gives every heading a unique id at %s', async (now) => {
+		const ids = [...(await renderDoc('methodology', now)).matchAll(/<h\d id="([^"]+)"/g)].map(
+			(match) => match[1],
+		);
+		expect(new Set(ids).size).toBe(ids.length);
+	});
+});
+
+describe('includes and links (Sol #51 r2, findings 1 and 2; Opus findings 1 and 3)', () => {
+	const read = async (file: string) => {
+		if (file === 'part.md')
+			return '## Part\n\nSee [Part](#part) and [rules](methodology.md#settlement-rules).\n';
+		throw new Error(`no ${file}`);
+	};
+
+	it('includes a plain docs/ name, in place or as an annex with its own links retargeted', async () => {
+		expect(await resolveIncludes('<!-- include part.md -->\n', 'doc', read)).toBe(
+			'## Part\n\nSee [Part](#part) and [rules](#settlement-rules).\n',
+		);
+		expect(await resolveIncludes('<!-- include part.md annex v1.0.0 -->\n', 'doc', read)).toBe(
+			'### Part (v1.0.0)\n\nSee [Part](#part-v100) and [rules](#settlement-rules).\n',
+		);
+	});
+
+	it('refuses a path outside docs/ and any include it does not understand', async () => {
+		for (const doc of [
+			'<!-- include ../README.md -->\n',
+			'<!-- include  part.md -->\n',
+			'<!-- include part.md -->trailing\n',
+			'<!--include part.md -->\n',
+		]) {
+			await expect(resolveIncludes(doc, 'doc', read), doc).rejects.toThrow(/include/);
+		}
+	});
+
+	it.each([
+		new Date('2026-12-31T23:59:59.999Z'),
+		new Date('2027-01-01T00:00:00.000Z'),
+		new Date('2027-01-01T05:00:00.000Z'),
+	])(
+		'gives every in-page link of the methodology a target at %s, and keeps the annex’s inside it',
+		async (now) => {
+			const html = await renderDoc('methodology', now);
+			const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]));
+			const links = [...html.matchAll(/href="#([^"]+)"/g)].map((match) => match[1]);
+			expect(links.filter((id) => !ids.has(id))).toEqual([]);
+			const annex = html.indexOf('id="annex-methodology-v100');
+			if (annex < 0) return;
+			expect(html.slice(annex)).toContain('href="#revisions-v100"');
+			expect(html.slice(annex)).not.toContain('href="#revisions"');
 		},
 	);
 });
