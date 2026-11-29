@@ -2,14 +2,16 @@
  * The repo's docs/*.md files are the single source of truth for the methodology, sources,
  * incident-log and legal prose; the site renders them as they are. Cross-links between docs become site
  * routes, and headings get GitHub-style ids so `methodology.md#source` lands on the same section.
- * A methodology notice's passages are gated to its instant (`gateNotices`).
+ * A methodology notice's passages are gated to its instant, and a release's description to when it
+ * takes effect (`gateNotices`).
  */
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { Marked, type Tokens } from 'marked';
 
-import { isNoticePublished, type Methodology } from '@/lib/index/methodology';
+import { effectiveAt } from '@/lib/index/calendar';
+import { isActiveIn, isNoticePublished, type Methodology } from '@/lib/index/methodology';
 import { RELEASES } from '@/lib/index/releases';
 
 /** Each rendered doc and the route that renders it. */
@@ -80,6 +82,11 @@ export async function readDoc(name: DocName): Promise<string> {
  *   once the release is withdrawn, so withdrawn rules are never shown as upcoming;
  * - `<!-- log 2.0.0 -->…<!-- /log -->` from that instant for good: the incident log never drops
  *   an entry, a withdrawn release's announcement included.
+ * And by when the release takes effect, so the page describes the version in effect at every
+ * instant:
+ * - `<!-- effect 2.0.0 -->…<!-- /effect -->` from the release's `effectiveAt`, once its cutover is
+ *   activated (announced, not withdrawn): a postponement moves the instant with it;
+ * - `<!-- before-effect 2.0.0 -->…<!-- /before-effect -->` otherwise.
  * Malformed markers are an error, never silently shown or hidden (`checkNoticeMarkers`).
  */
 export function gateNotices(markdown: string, now: Date): string {
@@ -94,10 +101,14 @@ export function gateNoticesIn(
 ): string {
 	checkNoticeMarkers(markdown, releases);
 	const gated = markdown.replace(
-		/<!-- (notice|before-notice|log) (\S+) -->\n([\s\S]*?)<!-- \/\1 -->\n?/g,
+		/<!-- (notice|before-notice|log|effect|before-effect) (\S+) -->\n([\s\S]*?)<!-- \/\1 -->\n?/g,
 		(_, kind: string, version: string, passage: string) => {
 			const release = releases.find((candidate) => candidate.parameters.version === version);
 			if (release === undefined) throw new Error(`docs mark a notice of ${version}, no release`);
+			if (kind === 'effect' || kind === 'before-effect') {
+				const inEffect = isActiveIn(releases)(release) && now >= effectiveAt(release, releases);
+				return inEffect === (kind === 'effect') ? passage : '';
+			}
 			const published = isNoticePublished(release, now);
 			const standing = published && !release.withdrawn;
 			const shown = kind === 'log' ? published : kind === 'notice' ? standing : !standing;
@@ -111,10 +122,10 @@ export function gateNoticesIn(
 }
 
 /** Anything that looks like a notice marker, in whatever spacing. */
-const MARKER_LIKE = /<!--\s*\/?\s*(?:notice|before-notice|log)\b[^]*?-->/;
+const MARKER_LIKE = /<!--\s*\/?\s*(?:notice|before-notice|log|effect|before-effect)\b[^]*?-->/;
 
 /** The one form a marker may take: `<!-- kind version -->` opens, `<!-- /kind -->` closes. */
-const STRICT_MARKER = /^<!-- (\/?)(notice|before-notice|log)(?: (\S+))? -->$/;
+const STRICT_MARKER = /^<!-- (\/?)(notice|before-notice|log|effect|before-effect)(?: (\S+))? -->$/;
 
 /**
  * Every notice marker, checked as a structure before anything is hidden. Each must be in the one

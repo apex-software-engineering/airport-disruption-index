@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { METHODOLOGY_V1, METHODOLOGY_V2, RELEASES, release } from '@/lib/index/releases';
+import { addDays } from '@/lib/index/time';
 import { noticeDate, noticeHeadline } from '@/lib/notice-readback';
 
 import {
@@ -172,4 +173,99 @@ describe('docs rendering', () => {
 			}
 		},
 	);
+});
+
+describe('the methodology described by the version in effect', () => {
+	const LAST_V1 = new Date('2026-12-31T23:59:59.999Z');
+	const E_AT = new Date('2027-01-01T00:00:00.000Z');
+	const FIRST_ET_DAY = new Date('2027-01-01T05:00:00.000Z');
+	const doc =
+		'<!-- before-effect 2.0.0 -->\nv1 runs\n<!-- /before-effect -->\n' +
+		'<!-- effect 2.0.0 -->\nv2 runs\n<!-- /effect -->\n';
+	const registry = (
+		schedule: { announcedAt?: string | null; withdrawn?: boolean },
+		effectiveFrom = '2027-01-01',
+	) => [
+		release(METHODOLOGY_V1, '2026-11-17', {
+			effectiveUntil: schedule.announcedAt === null ? null : addDays(effectiveFrom, -1),
+		}),
+		release(METHODOLOGY_V2, effectiveFrom, {
+			noticePublishedAt: '2026-11-29T00:00:00.000Z',
+			announcedAt: '2026-11-29T00:16:53.625Z',
+			announcedProofAt: '2026-11-29T00:29:04.000Z',
+			announcedProofHeight: 978002,
+			...schedule,
+		}),
+	];
+
+	it('switches at the effective instant, not at the notice instant or the first ET day', () => {
+		expect(gateNotices(doc, FROM)).toBe('v1 runs\n');
+		expect(gateNotices(doc, LAST_V1)).toBe('v1 runs\n');
+		expect(gateNotices(doc, E_AT)).toBe('v2 runs\n');
+		expect(gateNotices(doc, FIRST_ET_DAY)).toBe('v2 runs\n');
+	});
+
+	it('keeps v1 described while v2 is not announced, once it is withdrawn, and until a postponed day', () => {
+		expect(gateNoticesIn(doc, E_AT, registry({ announcedAt: null }))).toBe('v1 runs\n');
+		expect(gateNoticesIn(doc, E_AT, registry({ withdrawn: true }))).toBe('v1 runs\n');
+		const postponed = registry({}, '2027-02-01');
+		expect(gateNoticesIn(doc, E_AT, postponed)).toBe('v1 runs\n');
+		expect(gateNoticesIn(doc, new Date('2027-02-01T00:00:00.000Z'), postponed)).toBe('v2 runs\n');
+	});
+
+	it('refuses malformed or nested effect markers', () => {
+		for (const malformed of [
+			'<!-- effect 2.0.0 -->\na\n',
+			'<!--effect 2.0.0 -->\na\n<!-- /effect -->\n',
+			'<!-- effect 2.0.0 -->\na\n<!-- /before-effect -->\n',
+			'<!-- notice 2.0.0 -->\n<!-- effect 2.0.0 -->\na\n<!-- /effect -->\n<!-- /notice -->\n',
+			'<!-- effect 9.9.9 -->\na\n<!-- /effect -->\n',
+		]) {
+			expect(() => gateNotices(malformed, E_AT), malformed).toThrow();
+		}
+	});
+
+	it('describes v1 until 2027-01-01T00:00Z and v2 from then, with v1 in its annex', async () => {
+		// Whitespace collapsed, so a phrase that wraps in the source still matches.
+		const flat = async (now: Date) => (await renderDoc('methodology', now)).replace(/\s+/g, ' ');
+		const before = await flat(LAST_V1);
+		expect(before).toContain('The day is the <strong>UTC</strong> day');
+		expect(before).not.toContain('Annex: methodology v1.0.0');
+		expect(before).not.toContain('ET day D settles');
+		for (const now of [E_AT, FIRST_ET_DAY]) {
+			const from = await flat(now);
+			const annex = from.indexOf('id="annex-methodology-v100-utc-days-2026-11-17-to-2026-12-31"');
+			expect(annex).toBeGreaterThan(0);
+			const body = from.slice(0, annex);
+			expect(body).toContain('per US Eastern (America/New_York) day');
+			expect(body).toContain('ET day D settles <strong>30 minutes after it ends</strong>');
+			expect(body).toContain('a9fa10889b35417090d909d4f60d9cb9b429a9703d1b626c1c0a95182b7a76e6');
+			expect(body).not.toContain('The day is the <strong>UTC</strong> day');
+			expect(body).not.toContain('D+1 00:30Z');
+			expect(from.slice(annex)).toContain('The day is the <strong>UTC</strong> day');
+		}
+	});
+
+	it('keeps the v1 description verbatim in the annex, only its headings renamed', async () => {
+		const markdown = await readDoc('methodology');
+		const blocks = [
+			...markdown.matchAll(
+				/<!-- before-effect 2\.0\.0 -->\n\n([\s\S]*?)\n\n<!-- \/before-effect -->/g,
+			),
+		].map((match) => match[1] ?? '');
+		const [intro, body] = blocks;
+		expect(body?.startsWith('## What is published')).toBe(true);
+		const annexStart = markdown.indexOf('## Annex: methodology v1.0.0');
+		const annex = markdown.slice(annexStart, markdown.indexOf('<!-- /effect -->', annexStart));
+		const renamed = (body ?? '').replace(/^(#{2,3}) (.*)$/gm, '#$1 $2 (v1.0.0)');
+		expect(annex).toContain(`${intro}\n\n${renamed}`);
+		expect(annex).not.toMatch(/PROVISIONAL/);
+	});
+
+	it.each([LAST_V1, E_AT, FIRST_ET_DAY])('gives every heading a unique id at %s', async (now) => {
+		const ids = [...(await renderDoc('methodology', now)).matchAll(/<h\d id="([^"]+)"/g)].map(
+			(match) => match[1],
+		);
+		expect(new Set(ids).size).toBe(ids.length);
+	});
 });
