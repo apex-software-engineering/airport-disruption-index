@@ -136,5 +136,7 @@ export const RELEASES: readonly Methodology[] = [
 	release(METHODOLOGY_V2, '2027-01-01', {
 		noticePublishedAt: '2026-11-29T00:00:00.000Z',
 		announcedAt: '2026-11-29T00:16:53.625Z',
+		announcedProofAt: '2026-11-29T00:29:04.000Z',
+		announcedProofHeight: 978002,
 	}),
 ];

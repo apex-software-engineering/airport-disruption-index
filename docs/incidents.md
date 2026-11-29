@@ -75,7 +75,9 @@ prints themselves, under this log.
   - **Effective-date record.** This entry is demonstrably public on the site at N, the instant
     recorded once by a public readback of this notice in `notices/2.0.0.readback.json` on the
     attestations branch and timestamped with OpenTimestamps. **It was public from
-    2026-11-29T00:16:53.625Z** (N; readback run `46205526180`, `notices/2.0.0.readback.json`).
+    2026-11-29T00:16:53.625Z** (N; readback run `46205526180`, `notices/2.0.0.readback.json`). Its
+    proof first reached Bitcoin block 978002, at 2026-11-29T00:29:04Z (B), so v2.0.0's notice bound
+    is max(N, B) + 30 days = 2026-12-29T00:29:04Z, before it takes effect at 2027-01-01T00:00Z.
 
   Discussion: issue #11.
 
