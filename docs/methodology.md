@@ -29,16 +29,14 @@ can be recomputed by anyone from archived, hashed source data.
 The machine-readable parameters, with their hash, are served at `GET /api/v1/methodology`. They are
 generated from `src/lib/index/methodology.ts`, the same constant the calculation code reads.
 
-<!-- notice 2.0.0 -->
+<!-- upcoming 2.0.0 -->
 
 **Versions.** v1.0.0 governs the UTC days from 2026-11-17, through 2026-12-31 if v2.0.0 takes effect
 as scheduled. v2.0.0, announced on the [incident log](#incident-log), is scheduled to govern the US
 Eastern (America/New_York) days from 2027-01-01, under the conditions its notice states. It changes
 only where a day begins and ends (see [Version history](#version-history)). The sections below
-describe the version in effect: v1.0.0 until 2027-01-01T00:00Z, and v2.0.0 from then, when v1.0.0's
-description moves unchanged to an annex at the end of this page.
-[Settlement rules](#settlement-rules) holds each version's rules, and `/api/v1/days/{date}` states
-the version of every day.
+describe v1.0.0, which governs the days to 2026-12-31; [Settlement rules](#settlement-rules) holds
+each version's rules, and `/api/v1/days/{date}` states the version of every day.
 
 ## Version history
 
@@ -53,7 +51,30 @@ the version of every day.
 - **v1.0.0, UTC days 2026-11-17 to 2026-12-31.** As published. Parameter hash
   `e9ef6e94b84699bffefa850b78138355bb427563f6ae42a28567e0ec4303c363`.
 
-<!-- /notice -->
+<!-- /upcoming -->
+<!-- effect 2.0.0 -->
+
+**Versions.** v2.0.0 governs the US Eastern (America/New_York) days from 2027-01-01; v1.0.0 governed
+the UTC days 2026-11-17 to 2026-12-31. They differ only in where a day begins and ends (see
+[Version history](#version-history)). The sections below describe v2.0.0, and v1.0.0's description
+is kept unchanged in the [annex](#annex-methodology-v100-utc-days-2026-11-17-to-2026-12-31) at the
+end of this page. [Settlement rules](#settlement-rules) holds each version's rules, and
+`/api/v1/days/{date}` states the version of every day.
+
+## Version history
+
+- **v2.0.0, ET days from 2027-01-01, announced 2026-11-29.** Day boundary UTC → America/New_York.
+  Slots per day 288 → 276, 288 or 300. Coverage thresholds as percentages of the day's slots.
+  Deadlines unchanged as durations from the day's end. Took effect at 2027-01-01T00:00Z under v1.0.0
+  rule 4, with the first settlement day starting at 05:00Z (00:00 EST). Settlement values clarified:
+  only the panel totals are settlement values. Parameter hash
+  `a9fa10889b35417090d909d4f60d9cb9b429a9703d1b626c1c0a95182b7a76e6`. The notice was public from
+  2026-11-29T00:16:53.625Z (N, recorded by its readback), and its proof reached Bitcoin block 978002
+  at 2026-11-29T00:29:04Z (B); the incident log entry states both.
+- **v1.0.0, UTC days 2026-11-17 to 2026-12-31.** As published. Parameter hash
+  `e9ef6e94b84699bffefa850b78138355bb427563f6ae42a28567e0ec4303c363`.
+
+<!-- /effect -->
 
 <!-- before-effect 2.0.0 -->
 
@@ -406,11 +427,12 @@ count.
   reconciles it against a listing of the day's receipts, and settlement rebuilds it. Settlement
   never reads it. No round can be added after the last slot's admission deadline (one minute after
   the day ends), because a round's slot is set by its fetch time.
-- A **print** (`GET /api/v1/days/{date}`, schema `adi.daily-print/2`) contains: date, the day's
-  window (`start`, `end`), revision, correction (null on revision 1; see [Revisions](#revisions)),
-  methodology version, parameter hash, `settlesAt`, coverage, the result (status, value, GS-only
-  value, per-airport minutes and hourly series, or for a suspended day only a reason), every round's
-  id, status and `receiptHash`, and `printHash`.
+- A **print** (`GET /api/v1/days/{date}`, schema `adi.daily-print/2`) contains: date, `standing`
+  (`settlement`), `day` (`America/New_York`), the day's window (`start`, `end`), revision,
+  correction (null on revision 1; see [Revisions](#revisions)), methodology version, parameter hash,
+  `settlesAt`, coverage, the result (status, value, GS-only value, per-airport minutes and hourly
+  series, or for a suspended day only a reason), every round's id, status and `receiptHash`, and
+  `printHash`.
 - `printHash` = sha256 of the canonical JSON of the print without `printHash`.
 
 **The transition interval.** v2.0.0 took effect at 2027-01-01T00:00Z, the end of v1.0.0's last UTC
@@ -788,8 +810,9 @@ the public API and, only on `MATCH`, writes `{date}.r{revision}.json`:
 
 At 05:45Z and again at 06:45Z the attest workflow (`.github/workflows/attest.yml`) reconciles the
 last 7 ET days ending yesterday, each once its print is published (01:30 ET: 05:30Z in summer,
-06:30Z in winter). For each settled day whose current print has no attestation, it reproduces the
-print from the public API and, only on `MATCH`, writes `{date}.r{revision}.json`:
+06:30Z in winter). Its 01:45Z run, which reconciled v1.0.0's UTC days, stays until 2026-12-31 is
+attested. For each settled day whose current print has no attestation, it reproduces the print from
+the public API and, only on `MATCH`, writes `{date}.r{revision}.json`:
 
 <!-- /effect -->
 

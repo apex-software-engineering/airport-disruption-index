@@ -213,6 +213,29 @@ describe('the methodology described by the version in effect', () => {
 		expect(gateNoticesIn(doc, new Date('2027-02-01T00:00:00.000Z'), postponed)).toBe('v2 runs\n');
 	});
 
+	it('shows the notice period’s own passages only from the notice until the release takes effect', () => {
+		const upcoming = '<!-- upcoming 2.0.0 -->\nscheduled\n<!-- /upcoming -->\n';
+		expect(gateNotices(upcoming, BEFORE)).toBe('');
+		expect(gateNotices(upcoming, FROM)).toBe('scheduled\n');
+		expect(gateNotices(upcoming, LAST_V1)).toBe('scheduled\n');
+		expect(gateNotices(upcoming, E_AT)).toBe('');
+		expect(gateNoticesIn(upcoming, LAST_V1, registry({ withdrawn: true }))).toBe('');
+		expect(gateNoticesIn(upcoming, E_AT, registry({}, '2027-02-01'))).toBe('scheduled\n');
+	});
+
+	it('states the versions as scheduled until E, and as in effect from it (#51, checklist 1)', async () => {
+		const flat = async (now: Date) => (await renderDoc('methodology', now)).replace(/\s+/g, ' ');
+		const scheduled = await flat(LAST_V1);
+		expect(scheduled).toContain('is scheduled to govern the US Eastern');
+		expect(scheduled).toContain('v2.0.0, scheduled for ET day 2027-01-01');
+		for (const now of [E_AT, FIRST_ET_DAY]) {
+			const inEffect = await flat(now);
+			expect(inEffect).toContain('The sections below describe v2.0.0');
+			expect(inEffect).toContain('v2.0.0, ET days from 2027-01-01, announced 2026-11-29');
+			expect(inEffect).not.toContain('scheduled');
+		}
+	});
+
 	it('refuses malformed or nested effect markers', () => {
 		for (const malformed of [
 			'<!-- effect 2.0.0 -->\na\n',

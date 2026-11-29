@@ -84,6 +84,8 @@ export async function readDoc(name: DocName): Promise<string> {
  *   an entry, a withdrawn release's announcement included.
  * And by when the release takes effect, so the page describes the version in effect at every
  * instant:
+ * - `<!-- upcoming 2.0.0 -->…<!-- /upcoming -->` from the notice instant, while the release stands,
+ *   until it takes effect: what only the notice period says ("scheduled for…");
  * - `<!-- effect 2.0.0 -->…<!-- /effect -->` from the release's `effectiveAt`, once its cutover is
  *   activated (announced, not withdrawn): a postponement moves the instant with it;
  * - `<!-- before-effect 2.0.0 -->…<!-- /before-effect -->` otherwise.
@@ -101,17 +103,22 @@ export function gateNoticesIn(
 ): string {
 	checkNoticeMarkers(markdown, releases);
 	const gated = markdown.replace(
-		/<!-- (notice|before-notice|log|effect|before-effect) (\S+) -->\n([\s\S]*?)<!-- \/\1 -->\n?/g,
+		/<!-- (notice|before-notice|log|upcoming|effect|before-effect) (\S+) -->\n([\s\S]*?)<!-- \/\1 -->\n?/g,
 		(_, kind: string, version: string, passage: string) => {
 			const release = releases.find((candidate) => candidate.parameters.version === version);
 			if (release === undefined) throw new Error(`docs mark a notice of ${version}, no release`);
-			if (kind === 'effect' || kind === 'before-effect') {
-				const inEffect = isActiveIn(releases)(release) && now >= effectiveAt(release, releases);
-				return inEffect === (kind === 'effect') ? passage : '';
-			}
 			const published = isNoticePublished(release, now);
 			const standing = published && !release.withdrawn;
-			const shown = kind === 'log' ? published : kind === 'notice' ? standing : !standing;
+			const inEffect = isActiveIn(releases)(release) && now >= effectiveAt(release, releases);
+			const shown = {
+				notice: standing,
+				'before-notice': !standing,
+				log: published,
+				upcoming: standing && !inEffect,
+				effect: inEffect,
+				'before-effect': !inEffect,
+			}[kind];
+			if (shown === undefined) throw new Error(`docs mark an unknown passage kind ${kind}`);
 			return shown ? passage : '';
 		},
 	);
@@ -122,10 +129,12 @@ export function gateNoticesIn(
 }
 
 /** Anything that looks like a notice marker, in whatever spacing. */
-const MARKER_LIKE = /<!--\s*\/?\s*(?:notice|before-notice|log|effect|before-effect)\b[^]*?-->/;
+const MARKER_LIKE =
+	/<!--\s*\/?\s*(?:notice|before-notice|log|upcoming|effect|before-effect)\b[^]*?-->/;
 
 /** The one form a marker may take: `<!-- kind version -->` opens, `<!-- /kind -->` closes. */
-const STRICT_MARKER = /^<!-- (\/?)(notice|before-notice|log|effect|before-effect)(?: (\S+))? -->$/;
+const STRICT_MARKER =
+	/^<!-- (\/?)(notice|before-notice|log|upcoming|effect|before-effect)(?: (\S+))? -->$/;
 
 /**
  * Every notice marker, checked as a structure before anything is hidden. Each must be in the one
