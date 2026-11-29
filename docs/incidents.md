@@ -8,6 +8,27 @@ prints themselves, under this log.
 
 ## Log
 
+- **2026-11-29: the 2026-11-23 attestation reached a Bitcoin block after its cutoff.**
+
+  - **What happened.** The scheduled attest run for 2026-11-23 started about 10 hours late (GitHub's
+    cron ran it late). Its proof of `2026-11-23.r1` reached Bitcoin block 977505 at
+    <time datetime="2026-11-25T10:41:17Z">2026-11-25T10:41:17Z</time>, 10 h 41 min after the day's
+    publication cutoff, <time datetime="2026-11-25T00:00:00Z">2026-11-25T00:00Z</time>.
+  - **What is unaffected.** The print of 2026-11-23 is unchanged and public, and it reproduces
+    (`MATCH`). Its attestation still proves that the print existed by block 977505.
+  - **What it means.** The print was not timestamped outside the operator's storage before its
+    cutoff, so its attestation never counts as verified. The attest workflow shows red
+    (`1 day(s) not attested`) until 2026-11-23 leaves its 7-day window, around 2026-11-30.
+  - **Follow-up.** The attest trigger moves off GitHub's scheduled cron.
+
+<!-- log 2.0.0 -->
+
+- **2026-11-29: indicative ET days 2026-11-22 and 2026-11-23 stay `PENDING`.** They reference the v1
+  day 2026-11-23, whose attestation reached its block after its cutoff (entry above), so they can
+  never reach `MATCH` and reproduce as `PENDING` for good. Their prints are unchanged.
+
+<!-- /log -->
+
 <!-- log 2.0.0 -->
 
 - **2026-11-29: methodology v2.0.0 announced, effective ET day 2027-01-01.**
