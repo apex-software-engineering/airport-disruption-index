@@ -9,6 +9,7 @@ import path from 'node:path';
 
 import type { HistoryEntry, SettledStatus } from '@/lib/index/schemas';
 import { addDays, utcDateOf, type UtcDate } from '@/lib/index/time';
+import { settlementReleaseOrNull } from '@/lib/index/methodology';
 
 const ROOT = path.resolve(__dirname, '../../test-results/fixture-stores');
 
@@ -36,8 +37,8 @@ function entry(date: UtcDate, status: SettledStatus, value: number | null): Hist
 
 /**
  * Where the fixture servers' clock starts: late enough that all `LONG_HISTORY_DAYS` days ending
- * the day before are days a release governs (v1 from 2026-11-17), and midday, so a suite run never
- * crosses a UTC day.
+ * the day before are days a release governs (v1 from 2026-11-17, v2 from 2027-01-01), and midday,
+ * so a suite run never crosses a UTC day.
  */
 export const FIXTURE_NOW = '2028-01-15T12:00:00.000Z';
 
@@ -70,13 +71,32 @@ export function longHistoryPrints(): HistoryEntry[] {
 	return prints;
 }
 
+/**
+ * The history index that lists `date`, as the archive keys it: the owning release's print root,
+ * `prints/` for v1's UTC days and `prints/et/` for v2's America/New_York days.
+ */
+function historyKeyOf(date: UtcDate): string {
+	const release = settlementReleaseOrNull(date);
+	if (release === null) throw new Error(`no release owns fixture day ${date}`);
+	return release.parameters.day === 'utc' ? 'prints/history.json' : 'prints/et/history.json';
+}
+
+/**
+ * Each day goes into the history index of the release that owns it: v1's UTC days in
+ * `prints/history.json`, v2's ET days from its first day in `prints/et/history.json`. An index
+ * never serves a date another root owns, so a single index would hide one release's days.
+ */
 async function writeStore(dir: string, days: readonly HistoryEntry[]): Promise<void> {
 	await rm(dir, { recursive: true, force: true });
-	await mkdir(path.join(dir, 'prints'), { recursive: true });
-	await writeFile(
-		path.join(dir, 'prints/history.json'),
-		JSON.stringify({ schema: 'adi.history/1', days }),
-	);
+	const byKey = new Map<string, HistoryEntry[]>();
+	for (const day of days) {
+		const key = historyKeyOf(day.date);
+		byKey.set(key, [...(byKey.get(key) ?? []), day]);
+	}
+	for (const [key, owned] of byKey) {
+		await mkdir(path.dirname(path.join(dir, key)), { recursive: true });
+		await writeFile(path.join(dir, key), JSON.stringify({ schema: 'adi.history/1', days: owned }));
+	}
 }
 
 /** Playwright global setup: the servers read the stores per request, so writing them now is enough. */
