@@ -1,0 +1,41 @@
+{
+	"schema": "adi.notice-readback/1",
+	"methodologyVersion": "2.0.0",
+	"parameterHash": "a9fa10889b35417090d909d4f60d9cb9b429a9703d1b626c1c0a95182b7a76e6",
+	"run": {
+		"id": 46205526180,
+		"attempt": 1,
+		"startedAt": "2026-11-29T00:15:41.000Z",
+		"observedAt": "2026-11-29T00:16:53.625Z"
+	},
+	"responses": [
+		{
+			"url": "https://airports.apexsofteng.com/incidents",
+			"requestedAt": "2026-11-29T00:16:53.005Z",
+			"receivedAt": "2026-11-29T00:16:53.430Z",
+			"date": "Sun, 29 Nov 2026 00:16:53 GMT",
+			"deployedCommit": "605e762787a8682215c44c8086b56c7872133272",
+			"body": "2.0.0.readback.incidents.html",
+			"bodySha256": "1827ae0a13dacf91f35a12b7bd758537b2ffef1c5854aa535433a46a839fff7b"
+		},
+		{
+			"url": "https://airports.apexsofteng.com/methodology",
+			"requestedAt": "2026-11-29T00:16:53.430Z",
+			"receivedAt": "2026-11-29T00:16:53.578Z",
+			"date": "Sun, 29 Nov 2026 00:16:53 GMT",
+			"deployedCommit": "605e762787a8682215c44c8086b56c7872133272",
+			"body": "2.0.0.readback.methodology.html",
+			"bodySha256": "0c44092fc56a05a8ce9fb6de072892f12d52ae74595c5eb741c4f24271b2da9b"
+		},
+		{
+			"url": "https://airports.apexsofteng.com/api/v1/methodology",
+			"requestedAt": "2026-11-29T00:16:53.578Z",
+			"receivedAt": "2026-11-29T00:16:53.610Z",
+			"date": "Sun, 29 Nov 2026 00:15:23 GMT",
+			"deployedCommit": "605e762787a8682215c44c8086b56c7872133272",
+			"body": "2.0.0.readback.methodology.json",
+			"bodySha256": "1c26dde1470a9caf2291954d7fd2c78ff3c287fcaca8fe865f038f142334ce60"
+		}
+	],
+	"noticeAt": "2026-11-29T00:16:53.625Z"
+}
