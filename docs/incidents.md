@@ -10,6 +10,19 @@ prints themselves, under this log.
 
 <!-- log 2.0.0 -->
 
+- **2026-11-29: indicative ET days 2026-11-22 and 2026-11-23 are currently `PENDING`.** Each is
+  proved against two v1 days, and each misses one verified reference: 2026-11-23, whose revision 1
+  was attested after its cutoff (see 2026-11-23 below). Their other references, 2026-11-22 and
+  2026-11-24, verify as `MATCH`. So their proofs report `PENDING`, not `MATCH`. They could reach
+  `MATCH` only through a verified correction revision of 2026-11-23, under the correction rules; a
+  receipt conflict with such a revision would make them `MISMATCH`. Their prints are unchanged.
+  Follow-up: from 2026-11-29 the operator's Mac mini dispatches the v2.0.0 notice readback every 30
+  minutes until its proof reaches a Bitcoin block; the workflow's own schedule stays as a fallback.
+
+<!-- /log -->
+
+<!-- log 2.0.0 -->
+
 - **2026-11-29: methodology v2.0.0 announced, effective ET day 2027-01-01.**
 
   - **What changes.** From ET day 2027-01-01, each settlement print covers the civil day in
@@ -67,6 +80,35 @@ prints themselves, under this log.
   Discussion: issue #11.
 
 <!-- /log -->
+
+- **2026-11-23: attestation reached a Bitcoin block after the publication cutoff.**
+
+  - **What happened.** The day settled at 2026-11-24T00:30Z. The attest run due at 2026-11-24T01:45Z
+    started at 11:37Z, about 10 hours late, and did not stamp the day: one read of this site's API
+    (`GET /api/v1/rounds/2026-11-23T21:40Z`) returned HTTP 500, and no other attest run was
+    scheduled that day. That read returns 200 now. The run due at 2026-11-25T01:45Z started at
+    10:29Z, about 8 h 45 min late, reproduced the print (`MATCH`) and stamped it. The proof reached
+    Bitcoin block 977505 at <time datetime="2026-11-25T10:41:17Z">2026-11-25T10:41:17Z</time>, 10 h
+    41 min after the publication cutoff,
+    <time datetime="2026-11-25T00:00:00Z">2026-11-25T00:00Z</time>.
+  - **What is unaffected.** Revision 1 is unchanged and public, and it reproduces (`MATCH`) with the
+    same `printHash`. Its proof still shows that the print existed by block 977505.
+  - **What is lost.** `npm run verify-attestation -- 2026-11-23` reports `MISMATCH` for revision 1,
+    and always will. The mismatch is in the timestamp, which is after the cutoff, not in the print.
+    Nothing outside the operator's storage rules out a rewrite of the print between settlement and
+    block 977505: the calendar accepted the stamp at 2026-11-25T10:31:43Z and the block followed
+    about 34 hours after settlement. On every other day so far the block came 9 to 10 hours after
+    settlement; a run that starts on time reaches its block about 12 minutes after stamping, roughly
+    1.5 hours after settlement.
+  - **What it means.** Every scheduled attest run from 2026-11-26 through 2026-11-30 checks 7 days,
+    includes 2026-11-23 and reports `1 day(s) not attested`. The scheduled runs of 2026-12-01 are
+    the first without it. Runs the operator's Mac mini dispatches check one day and are unaffected.
+  - **Follow-up.** The attest workflow has also been scheduled at 05:45Z and 06:45Z since
+    2026-11-26, so a failed run is retried the same day. Because GitHub can start scheduled runs
+    hours late, from 2026-11-29 the operator's Mac mini is configured to dispatch it at 01:45Z,
+    05:45Z and 06:45Z, one day per dispatch; the workflow's own schedules stay as a fallback.
+
+  Discussion: issue #48.
 
 - **2026-11-20: partial day, collector started <time datetime="2026-11-20T04:30:00Z">04:30Z</time>,
   print degraded.** The collector's first round was `2026-11-20T04:30Z`, so the 54 slots from
