@@ -8,24 +8,15 @@ prints themselves, under this log.
 
 ## Log
 
-- **2026-11-29: the 2026-11-23 attestation reached a Bitcoin block after its cutoff.**
-
-  - **What happened.** The scheduled attest run for 2026-11-23 started about 10 hours late (GitHub's
-    cron ran it late). Its proof of `2026-11-23.r1` reached Bitcoin block 977505 at
-    <time datetime="2026-11-25T10:41:17Z">2026-11-25T10:41:17Z</time>, 10 h 41 min after the day's
-    publication cutoff, <time datetime="2026-11-25T00:00:00Z">2026-11-25T00:00Z</time>.
-  - **What is unaffected.** The print of 2026-11-23 is unchanged and public, and it reproduces
-    (`MATCH`). Its attestation still proves that the print existed by block 977505.
-  - **What it means.** The print was not timestamped outside the operator's storage before its
-    cutoff, so its attestation never counts as verified. The attest workflow shows red
-    (`1 day(s) not attested`) until 2026-11-23 leaves its 7-day window, around 2026-11-30.
-  - **Follow-up.** The attest trigger moves off GitHub's scheduled cron.
-
 <!-- log 2.0.0 -->
 
-- **2026-11-29: indicative ET days 2026-11-22 and 2026-11-23 stay `PENDING`.** They reference the v1
-  day 2026-11-23, whose attestation reached its block after its cutoff (entry above), so they can
-  never reach `MATCH` and reproduce as `PENDING` for good. Their prints are unchanged.
+- **2026-11-29: indicative ET days 2026-11-22 and 2026-11-23 are currently `PENDING`.** Both
+  reference the v1 day 2026-11-23, whose revision 1 was attested after its cutoff (see 2026-11-23
+  below). Neither has a verified reference, so their proofs report `PENDING`, not `MATCH`. That
+  changes only if a later revision of 2026-11-23, a correction, is attested before its own cutoff
+  and becomes the verified reference. Their prints are unchanged. Follow-up: the operator's Mac mini
+  dispatches the v2.0.0 notice readback every 30 minutes until its proof reaches a Bitcoin block;
+  the workflow's own schedule stays as a fallback.
 
 <!-- /log -->
 
@@ -88,6 +79,32 @@ prints themselves, under this log.
   Discussion: issue #11.
 
 <!-- /log -->
+
+- **2026-11-23: attestation reached a Bitcoin block after the publication cutoff.**
+
+  - **What happened.** The day settled at 2026-11-24T00:30Z. The attest run due at 2026-11-24T01:45Z
+    started at 11:37Z, about 10 hours late, and did not stamp the day: one read of this site's API
+    (`GET /api/v1/rounds/2026-11-23T21:40Z`) returned HTTP 500, and no other attest run was
+    scheduled that day. That read returns 200 now. The run due at 2026-11-25T01:45Z started at
+    10:29Z, about 8 h 45 min late, reproduced the print (`MATCH`) and stamped it. The proof reached
+    Bitcoin block 977505 at <time datetime="2026-11-25T10:41:17Z">2026-11-25T10:41:17Z</time>, 10 h
+    41 min after the publication cutoff,
+    <time datetime="2026-11-25T00:00:00Z">2026-11-25T00:00Z</time>.
+  - **What is unaffected.** Revision 1 is unchanged and public, and it reproduces (`MATCH`) with the
+    same `printHash`. Its proof still shows that the print existed by block 977505.
+  - **What is lost.** `npm run verify-attestation -- 2026-11-23` reports `MISMATCH` for revision 1,
+    and always will. The mismatch is in the timestamp, which is after the cutoff, not in the print.
+    Nothing outside the operator's storage rules out a rewrite of the print between settlement and
+    block 977505, about 34 hours, where the usual gap is about 75 minutes.
+  - **What it means.** Every attest run created from 2026-11-24 through 2026-11-30 has 2026-11-23 in
+    its 7-day window and reports `1 day(s) not attested`. The run of 2026-12-01 is the first without
+    it.
+  - **Follow-up.** The attest workflow has also been scheduled at 05:45Z and 06:45Z since
+    2026-11-26, so a failed run is retried the same day. Because GitHub can start scheduled runs
+    hours late, the operator's Mac mini is being changed to dispatch it at 01:45Z, 05:45Z and
+    06:45Z; the workflow's own schedules stay as a fallback.
+
+  Discussion: issue #48.
 
 - **2026-11-20: partial day, collector started <time datetime="2026-11-20T04:30:00Z">04:30Z</time>,
   print degraded.** The collector's first round was `2026-11-20T04:30Z`, so the 54 slots from
