@@ -12,6 +12,7 @@ import {
 	headingId,
 	readDoc,
 	renderDoc,
+	resolveIncludes,
 	siteHref,
 } from './docs';
 
@@ -308,8 +309,13 @@ describe('the methodology described by the version in effect', () => {
 		expect(cutoff?.startsWith('**Publication cutoff.**')).toBe(true);
 		const annexStart = markdown.indexOf('## Annex: methodology v1.0.0');
 		const annex = markdown.slice(annexStart, markdown.indexOf('<!-- /effect -->', annexStart));
-		const renamed = (body ?? '').replace(/^(#{2,3}) (.*)$/gm, '#$1 $2 (v1.0.0)');
+		// Headings renamed, and links to them retargeted, exactly as the annex include does.
+		const renamed = (body ?? '')
+			.replace(/^(#{2,3}) (.*)$/gm, '#$1 $2 (v1.0.0)')
+			.replaceAll('](#revisions)', '](#revisions-v100)');
 		expect(annex).toContain(`${intro}\n\n${renamed}`);
+		expect(annex).toContain('[Revisions](#revisions-v100)');
+		expect(annex).not.toContain('](#revisions)');
 		expect(annex).toContain(`### Attestations (v1.0.0)\n\n${attestations}\n\n${cutoff}`);
 		expect(annex).not.toMatch(/PROVISIONAL/);
 	});
@@ -320,4 +326,50 @@ describe('the methodology described by the version in effect', () => {
 		);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
+});
+
+describe('includes and links (Sol #51 r2, findings 1 and 2; Opus findings 1 and 3)', () => {
+	const read = async (file: string) => {
+		if (file === 'part.md')
+			return '## Part\n\nSee [Part](#part) and [rules](methodology.md#settlement-rules).\n';
+		throw new Error(`no ${file}`);
+	};
+
+	it('includes a plain docs/ name, in place or as an annex with its own links retargeted', async () => {
+		expect(await resolveIncludes('<!-- include part.md -->\n', 'doc', read)).toBe(
+			'## Part\n\nSee [Part](#part) and [rules](#settlement-rules).\n',
+		);
+		expect(await resolveIncludes('<!-- include part.md annex v1.0.0 -->\n', 'doc', read)).toBe(
+			'### Part (v1.0.0)\n\nSee [Part](#part-v100) and [rules](#settlement-rules).\n',
+		);
+	});
+
+	it('refuses a path outside docs/ and any include it does not understand', async () => {
+		for (const doc of [
+			'<!-- include ../README.md -->\n',
+			'<!-- include  part.md -->\n',
+			'<!-- include part.md -->trailing\n',
+			'<!--include part.md -->\n',
+		]) {
+			await expect(resolveIncludes(doc, 'doc', read), doc).rejects.toThrow(/include/);
+		}
+	});
+
+	it.each([
+		new Date('2026-12-31T23:59:59.999Z'),
+		new Date('2027-01-01T00:00:00.000Z'),
+		new Date('2027-01-01T05:00:00.000Z'),
+	])(
+		'gives every in-page link of the methodology a target at %s, and keeps the annex’s inside it',
+		async (now) => {
+			const html = await renderDoc('methodology', now);
+			const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]));
+			const links = [...html.matchAll(/href="#([^"]+)"/g)].map((match) => match[1]);
+			expect(links.filter((id) => !ids.has(id))).toEqual([]);
+			const annex = html.indexOf('id="annex-methodology-v100');
+			if (annex < 0) return;
+			expect(html.slice(annex)).toContain('href="#revisions-v100"');
+			expect(html.slice(annex)).not.toContain('href="#revisions"');
+		},
+	);
 });

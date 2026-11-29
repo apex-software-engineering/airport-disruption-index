@@ -31,7 +31,7 @@ describe('site', () => {
 		},
 	);
 
-	it.each(['terms', 'disclaimer', 'independence', 'methodology'])(
+	it.each(['terms', 'disclaimer', 'independence', 'methodology', 'methodology-v1'])(
 		'leaves no draft marker in docs/%s.md',
 		(name) => {
 			expect(doc(name)).not.toMatch(/TODO|PROVISIONAL|TBD/);

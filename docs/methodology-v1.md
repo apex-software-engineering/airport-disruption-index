@@ -154,7 +154,7 @@ count.
   Every settle run, these and the later ones from 04:30Z to 06:00Z, retries each day whose cutoff
   passed in the last 48 hours, so a missed run is recovered the same morning. A run after the print
   exists changes nothing, and no run ever overwrites a print. See
-  [Settlement rules](#settlement-rules).
+  [Settlement rules](methodology.md#settlement-rules).
 - The print is built only from day D's stored receipts, each checked against its own `receiptHash`
   first. The day index that serves the running value is a cache of those receipts: each collect
   reconciles it against a listing of the day's receipts, and settlement rebuilds it. Settlement
@@ -174,4 +174,4 @@ operator issued it (`issuedAt`), and holds `windowOverride`: null, or the writte
 a correction issued after its window (rule 8). The original stays published (`revisions` in the day
 response lists every revision; `print` is the latest). Corrections exist for operational faults such
 as a misconfigured deployment. They are never used to apply a later methodology to past days. Who
-may issue one, and until when, is under [Settlement rules](#settlement-rules).
+may issue one, and until when, is under [Settlement rules](methodology.md#settlement-rules).

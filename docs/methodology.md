@@ -3,8 +3,10 @@
 > **Reading this file on GitHub?** It holds the text of every version at once; each passage is
 > marked, invisibly here, with the version and the instant it applies to. v1.0.0 governs the UTC
 > days 2026-11-17 to 2026-12-31 and v2.0.0 the US Eastern days from 2027-01-01, and the v1.0.0
-> description is in [methodology-v1.md](methodology-v1.md). The site's
-> [methodology page](https://airports.apexsofteng.com/methodology) shows only the text in effect.
+> description is in [methodology-v1.md](methodology-v1.md). On the site's
+> [methodology page](https://airports.apexsofteng.com/methodology) the primary description follows
+> the version in effect (v1.0.0 until 2027-01-01T00:00Z, v2.0.0 from then, with v1.0.0's in an
+> annex), while both versions' settlement rules are shown from the notice on.
 
 <!-- /repo -->
 <!-- before-notice 2.0.0 -->
@@ -94,13 +96,13 @@ end of this page. [Settlement rules](#settlement-rules) holds each version's rul
 
 ## What is published
 
-| Series                 | Definition                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------- |
-| **ADI** (headline)     | Airport-minutes with an active GS **or** GDP at a panel airport.                              |
-| **ADI-GS** (sub-index) | Airport-minutes with an active GS at a panel airport. GDPs are not counted.                   |
-| Per-airport breakdown  | Both series for each of the 20 airports.                                                      |
-| Hourly running value   | Both series per hour of the day (23 to 25), for today (`/api/v1/current`) and in every print. |
-| Daily settlement print | The immutable, hashed value for an ET day, published after the cutoff below.                  |
+| Series                 | Definition                                                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **ADI** (headline)     | Airport-minutes with an active GS **or** GDP at a panel airport.                                                                        |
+| **ADI-GS** (sub-index) | Airport-minutes with an active GS at a panel airport. GDPs are not counted.                                                             |
+| Per-airport breakdown  | Both series for each of the 20 airports, in every print with a value.                                                                   |
+| Hourly running value   | Both series per hour of the day (23 to 25), for today (`/api/v1/current`) and in every print with a value (a suspended print has none). |
+| Daily settlement print | The immutable, hashed value for an ET day, published after the cutoff below.                                                            |
 
 The range of each daily value is 0 to 20 airports × the day's minutes: 28,800 on an ordinary day,
 27,600 on the 23-hour day in March and 30,000 on the 25-hour day in November.
@@ -398,7 +400,8 @@ prohibition: no v1 day is reprinted under v2.
 
 Where these rules refer to the description of the index ("described above"), that is v1.0.0's
 description, in the [annex](#annex-methodology-v100-utc-days-2026-11-17-to-2026-12-31) at the end of
-this page.
+this page: its [Revisions](#revisions-v100), for instance, which rule 8 cites, read word for word as
+v2.0.0's.
 
 <!-- /effect -->
 
@@ -654,6 +657,11 @@ At 01:45Z the attest workflow (`.github/workflows/attest.yml`) reconciles the la
 yesterday. For each settled day whose current print has no attestation, it reproduces the print from
 the public API and, only on `MATCH`, writes `{date}.r{revision}.json`:
 
+`schema`, `date`, `revision`, `printHash`, `roundsDigest` (sha256 of the print's receipt hashes in
+the order the print lists them, joined by `\n`), `parameterHash`, `methodologyVersion` and
+`deployedCommit` (the `X-Deployed-Commit` header of the same `/api/v1/days/{date}` response; null
+when the deployment could not say).
+
 <!-- /before-effect -->
 <!-- effect 2.0.0 -->
 
@@ -663,12 +671,12 @@ last 7 ET days ending yesterday, each once its print is published (01:30 ET: 05:
 attested. For each settled day whose current print has no attestation, it reproduces the print from
 the public API and, only on `MATCH`, writes `{date}.r{revision}.json`:
 
-<!-- /effect -->
-
 `schema`, `date`, `revision`, `printHash`, `roundsDigest` (sha256 of the print's receipt hashes in
 the order the print lists them, joined by `\n`), `parameterHash`, `methodologyVersion` and
 `deployedCommit` (the `X-Deployed-Commit` header of the same `/api/v1/days/{date}` response; null
 when the deployment could not say).
+
+<!-- /effect -->
 
 It stamps the file with [OpenTimestamps](https://opentimestamps.org), commits the proof beside it as
 `{date}.r{revision}.json.ots`, and fails the run for any day it cannot attest. The check, the
@@ -897,6 +905,11 @@ source data.
 At 01:45Z the attest workflow (`.github/workflows/attest.yml`) reconciles the last 7 days ending
 yesterday. For each settled day whose current print has no attestation, it reproduces the print from
 the public API and, only on `MATCH`, writes `{date}.r{revision}.json`:
+
+`schema`, `date`, `revision`, `printHash`, `roundsDigest` (sha256 of the print's receipt hashes in
+the order the print lists them, joined by `\n`), `parameterHash`, `methodologyVersion` and
+`deployedCommit` (the `X-Deployed-Commit` header of the same `/api/v1/days/{date}` response; null
+when the deployment could not say).
 
 **Publication cutoff.** The attestation for revision 1 of day D counts only if the earliest Bitcoin
 block its proof reaches reports a header time before **D+2 00:00Z**. A correction (revision 2 or

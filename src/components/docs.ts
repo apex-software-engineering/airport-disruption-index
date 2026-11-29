@@ -70,33 +70,63 @@ const marked = new Marked({
 	},
 });
 
+/** `<!-- include FILE -->`, or `<!-- include FILE annex VERSION -->`, alone on its line. */
+const INCLUDE = /^<!-- include ([\w-]+\.md)(?: annex (\S+))? -->$/gm;
+
 /**
- * A doc's markdown with its includes resolved. `<!-- include FILE -->`, on a line of its own, is
- * replaced by docs/FILE, so one text can sit in two places: the v1.0.0 description in place until
- * v2.0.0 takes effect, and in the annex from then. `<!-- include FILE annex VERSION -->` includes it
- * with each heading one level down and marked "(VERSION)", so its ids never collide with the text
- * it was replaced by. An included file includes nothing.
+ * A doc's markdown with its includes resolved. `<!-- include FILE -->` is replaced by docs/FILE,
+ * so one text can sit in two places: the v1.0.0 description in place until v2.0.0 takes effect,
+ * and in the annex from then. FILE is a plain name in docs/ (the deployment ships only that
+ * folder), and an included file includes nothing. Anything else that looks like an include is an
+ * error, so a mistyped one can never drop its text quietly. Links the file writes as
+ * `methodology.md#…`, which are right where it is read on its own, become in-page links.
  */
 export async function readDoc(name: DocName): Promise<string> {
 	const doc = await readFile(path.join(DOCS_DIR, `${name}.md`), 'utf8');
-	const includes = [...doc.matchAll(/^<!-- include (\S+?\.md)(?: annex (\S+))? -->$/gm)];
-	const files = new Map<string, string>();
-	for (const [, file] of includes) {
-		if (file === undefined || files.has(file)) continue;
-		const text = await readFile(path.join(DOCS_DIR, file), 'utf8');
-		if (text.includes('<!-- include')) throw new Error(`docs/${file} includes another file`);
-		files.set(file, text.trimEnd());
-	}
-	return doc.replace(
-		/^<!-- include (\S+?\.md)(?: annex (\S+))? -->$/gm,
-		(_, file: string, annexOf: string | undefined) => {
-			const text = files.get(file);
-			if (text === undefined) throw new Error(`docs/${file} was not read`);
-			return annexOf === undefined
-				? text
-				: text.replace(/^(#{2,5}) (.*)$/gm, `#$1 $2 (${annexOf})`);
-		},
+	return resolveIncludes(doc, `docs/${name}.md`, (file) =>
+		readFile(path.join(DOCS_DIR, file), 'utf8'),
 	);
+}
+
+/** `readDoc`'s include resolution, over any reader of docs/ files (`read` gets a plain name). */
+export async function resolveIncludes(
+	doc: string,
+	where: string,
+	read: (file: string) => Promise<string>,
+): Promise<string> {
+	const files = new Map<string, string>();
+	for (const [, file] of doc.matchAll(INCLUDE)) {
+		if (file === undefined || files.has(file)) continue;
+		const text = await read(file);
+		if (/<!--\s*include\b/.test(text)) throw new Error(`docs/${file} includes another file`);
+		files.set(file, text.trimEnd().replaceAll('](methodology.md#', '](#'));
+	}
+	const resolved = doc.replace(INCLUDE, (_, file: string, annexOf: string | undefined) => {
+		const text = files.get(file);
+		if (text === undefined) throw new Error(`docs/${file} was not read`);
+		return annexOf === undefined ? text : asAnnex(text, annexOf);
+	});
+	if (/<!--\s*include\b/.test(resolved))
+		throw new Error(`${where} holds an include that is not \`<!-- include FILE.md -->\``);
+	return resolved;
+}
+
+/**
+ * `text` as an annex: each heading one level down and marked "(VERSION)", so its ids never collide
+ * with the text it was replaced by, and each link to one of its own headings retargeted to the
+ * renamed one, so the annex's links stay inside the annex.
+ */
+function asAnnex(text: string, version: string): string {
+	const renamed = new Map<string, string>();
+	const headed = text.replace(/^(#{2,5}) (.*)$/gm, (_, hashes: string, title: string) => {
+		const annexTitle = `${title} (${version})`;
+		renamed.set(headingId(title), headingId(annexTitle));
+		return `#${hashes} ${annexTitle}`;
+	});
+	return headed.replace(/\]\(#([^)\s]+)\)/g, (link: string, id: string) => {
+		const target = renamed.get(id);
+		return target === undefined ? link : `](#${target})`;
+	});
 }
 
 /**
