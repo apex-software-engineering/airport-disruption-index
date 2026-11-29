@@ -88,7 +88,7 @@ describe('methodology registry', () => {
 		expect(isActive(release(METHODOLOGY_V2, '2027-01-01', { ...announced, withdrawn: true }))).toBe(
 			false,
 		);
-		expect(RELEASES.map(isActive)).toEqual([true, false]);
+		expect(RELEASES.map(isActive)).toEqual([true, true]);
 	});
 
 	it('gives v2 exactly v1’s parameters but the version and the America/New_York day', () => {

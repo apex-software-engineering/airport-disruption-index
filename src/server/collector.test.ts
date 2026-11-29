@@ -148,12 +148,12 @@ describe('views and settlement', () => {
 			settlesAt: '2026-11-18T00:30:00.000Z',
 			publishBy: '2026-11-18T01:30:00.000Z',
 		});
-		// The last representable day is unsettled, as on main, not an error.
+		// The last representable day is unsettled, as on main, not an error: an ET day under v2.
 		expect(await dayView(store, '9999-12-31')).toMatchObject({
 			date: '9999-12-31',
 			status: 'unsettled',
-			settlesAt: '+010000-01-01T00:30:00.000Z',
-			publishBy: '+010000-01-01T01:30:00.000Z',
+			settlesAt: '+010000-01-01T05:30:00.000Z',
+			publishBy: '+010000-01-01T06:30:00.000Z',
 		});
 		const settled = await settleDay(store, '2026-11-17');
 		expect(settled.status).toBe('settled');

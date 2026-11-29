@@ -74,8 +74,8 @@ prints themselves, under this log.
     and older deployments that carry the superseded date are retired from rollback.
   - **Effective-date record.** This entry is demonstrably public on the site at N, the instant
     recorded once by a public readback of this notice in `notices/2.0.0.readback.json` on the
-    attestations branch and timestamped with OpenTimestamps. N and its proof's Bitcoin block time
-    are added to this entry by the follow-up registry change.
+    attestations branch and timestamped with OpenTimestamps. **It was public from
+    2026-11-29T00:16:53.625Z** (N; readback run `46205526180`, `notices/2.0.0.readback.json`).
 
   Discussion: issue #11.
 

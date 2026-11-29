@@ -27,7 +27,7 @@ describe('/api/v1/methodology', () => {
 				parameterHash: v2?.parameterHash,
 				effectiveFrom: '2027-01-01',
 				effectiveAt: '2027-01-01T00:00:00.000Z',
-				announcedAt: null,
+				announcedAt: '2026-11-29T00:16:53.625Z',
 			},
 		});
 	});

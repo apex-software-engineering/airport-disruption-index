@@ -185,24 +185,37 @@ describe('aggregating a v2 day', () => {
 	});
 });
 
-describe('the registry before v2 is announced', () => {
-	it('keeps v2 registered and hashed but governing nothing: v1 owns every day', () => {
-		expect(V2.announcedAt).toBeNull();
-		expect(V1.effectiveUntil).toBeNull();
-		for (const label of ['2026-12-31', '2027-01-01', '2027-03-14', '2030-06-01']) {
-			expect(settlementReleaseFor(label)).toBe(V1);
-			expect(settlementDay(label).window.slots).toBe(288);
+describe('the registry after cutover step 2', () => {
+	it('announces v2 at N and ends v1 the day before v2’s first day', () => {
+		expect(V2.announcedAt).toBe('2026-11-29T00:16:53.625Z');
+		expect(V1.effectiveUntil).toBe('2026-12-31');
+		expect(settlementReleaseFor('2026-12-31')).toBe(V1);
+		expect(settlementDay('2026-12-31').window.slots).toBe(288);
+		for (const label of ['2027-01-01', '2027-03-14', '2030-06-01']) {
+			expect(settlementReleaseFor(label)).toBe(V2);
 		}
+		expect(settlementDay('2027-03-14').window.slots).toBe(276);
 	});
 
-	it('maps every instant to its v1 UTC day, with no transition, and collects under v1', () => {
-		for (const at of ['2026-12-31T23:59:59Z', '2027-01-01T00:00:00Z', '2027-01-01T04:59:59Z']) {
-			const instant = new Date(at);
-			const day = dayAt(instant);
-			expect(day.kind).toBe('day');
-			if (day.kind === 'day') expect(day.release).toBe(V1);
-			expect(collectingRelease(instant)).toBe(V1);
+	it('maps the instants around the cutover: v1’s last day, the transition, v2’s first day', () => {
+		const lastV1 = dayAt(new Date('2026-12-31T23:59:59Z'));
+		expect(lastV1.kind === 'day' && lastV1.release).toBe(V1);
+		for (const at of ['2027-01-01T00:00:00Z', '2027-01-01T04:59:59Z']) {
+			expect(dayAt(new Date(at)).kind).toBe('transition');
+			expect(collectingRelease(new Date(at))).toBe(V2);
 		}
+		const firstV2 = dayAt(new Date('2027-01-01T05:00:00Z'));
+		expect(firstV2.kind === 'day' && firstV2.release).toBe(V2);
+		expect(collectingRelease(new Date('2026-12-31T23:59:59Z'))).toBe(V1);
+	});
+
+	it('keeps the last representable day, 9999-12-31, a 24-hour ET day', () => {
+		const { window } = settlementDay('9999-12-31');
+		expect([iso(window.start), iso(window.end), window.slots]).toEqual([
+			'9999-12-31T05:00:00.000Z',
+			'+010000-01-01T05:00:00.000Z',
+			288,
+		]);
 	});
 
 	it('dates v2 taking effect at 00:00Z of its first date, the end of v1’s last day', () => {
