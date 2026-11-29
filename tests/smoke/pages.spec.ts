@@ -2,11 +2,26 @@ import path from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { isNoticePublished } from '@/lib/index/methodology';
+import { RELEASES } from '@/lib/index/releases';
 import { cloneCommand, contactEmail, footerLinks, site } from '@/lib/site';
+
+/**
+ * The methodology title follows the notice gate in docs/methodology.md: the versioned heading
+ * until a standing release's notice is public, then the versionless one.
+ */
+function methodologyHeading(now: Date): RegExp {
+	const noticeStanding = RELEASES.some(
+		(release) => !release.withdrawn && isNoticePublished(release, now),
+	);
+	return noticeStanding
+		? /^Airport Disruption Index — methodology$/
+		: /^Airport Disruption Index — methodology v\d+\.\d+\.\d+$/;
+}
 
 const PAGES = [
 	{ path: '/', name: 'home', heading: site.name },
-	{ path: '/methodology', name: 'methodology', heading: /methodology v\d+\.\d+\.\d+/ },
+	{ path: '/methodology', name: 'methodology', heading: methodologyHeading(new Date()) },
 	{ path: '/docs/api', name: 'api', heading: 'API' },
 	{ path: '/sources', name: 'sources', heading: 'Sources' },
 	{ path: '/status', name: 'status', heading: 'Status' },
@@ -237,8 +252,10 @@ test.describe('local time', () => {
 	test('/incidents gives an instant in the operator log its local time', async ({ page }) => {
 		await page.goto('/incidents');
 		// 2026-11-20 04:30Z, the start of the partial day, was 11:30 PM the evening before in New York.
-		await expect(page.locator('article [data-local-time]').first()).toHaveText(
-			/^\(Nov 19, 11:30\sPM EST\)$/,
+		// The entry is found by its instant, so newer entries above it cannot change which one is read.
+		const partialDayStart = page.locator(
+			'article time[datetime="2026-11-20T04:30:00Z"] + [data-local-time]',
 		);
+		await expect(partialDayStart).toHaveText(/^\(Nov 19, 11:30\sPM EST\)$/);
 	});
 });
