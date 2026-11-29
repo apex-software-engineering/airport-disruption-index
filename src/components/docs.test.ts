@@ -229,7 +229,9 @@ describe('the methodology described by the version in effect', () => {
 		expect(scheduled).toContain('is scheduled to govern the US Eastern');
 		expect(scheduled).toContain('v2.0.0, scheduled for ET day 2027-01-01');
 		for (const now of [E_AT, FIRST_ET_DAY]) {
-			const inEffect = await flat(now);
+			const page = await flat(now);
+			// The annex keeps v1's own words ("the scheduled run"); the description above it does not.
+			const inEffect = page.slice(0, page.indexOf('id="annex-methodology-v100'));
 			expect(inEffect).toContain('The sections below describe v2.0.0');
 			expect(inEffect).toContain('v2.0.0, ET days from 2027-01-01, announced 2026-11-29');
 			expect(inEffect).not.toContain('scheduled');
@@ -238,6 +240,10 @@ describe('the methodology described by the version in effect', () => {
 
 	it('refuses malformed or nested effect markers', () => {
 		for (const malformed of [
+			// Not at the start of its line, so it is not a marker on a line of its own (Sol #51 r1, finding 6).
+			'text <!-- effect 2.0.0 -->\nv2\n<!-- /effect -->\n',
+			// Never closed by `-->`, which would leave what follows it shown (Sol #51 r1, finding 6).
+			'<!-- before-effect 2.0.0 -->\nv1\n<!-- /before-effect -->\n<!-- effect 2.0.0\nv2 before E\n',
 			'<!-- effect 2.0.0 -->\na\n',
 			'<!--effect 2.0.0 -->\na\n<!-- /effect -->\n',
 			'<!-- effect 2.0.0 -->\na\n<!-- /before-effect -->\n',
@@ -245,6 +251,26 @@ describe('the methodology described by the version in effect', () => {
 			'<!-- effect 9.9.9 -->\na\n<!-- /effect -->\n',
 		]) {
 			expect(() => gateNotices(malformed, E_AT), malformed).toThrow();
+		}
+	});
+
+	it('names the cutover’s dates as the registry has them, so changing those fails here first (Sol #51 r1, finding 3)', () => {
+		// docs/methodology.md and methodology-v1.md state these dates in prose (the transition, the
+		// gap pin, the annex's range). A postponement or withdrawal changes them in the registry, and
+		// must change that prose in the same PR: this fails the moment the registry moves.
+		const [v1, v2] = RELEASES;
+		expect([v1?.effectiveUntil, v2?.effectiveFrom, v2?.announcedAt, v2?.announcedProofAt]).toEqual([
+			'2026-12-31',
+			'2027-01-01',
+			'2026-11-29T00:16:53.625Z',
+			'2026-11-29T00:29:04.000Z',
+		]);
+		expect(v2?.withdrawn).toBe(false);
+	});
+
+	it('shows no note meant for readers of the source file', async () => {
+		for (const now of [LAST_V1, E_AT]) {
+			expect(await renderDoc('methodology', now)).not.toContain('Reading this file on GitHub');
 		}
 	});
 
@@ -269,19 +295,22 @@ describe('the methodology described by the version in effect', () => {
 		}
 	});
 
-	it('keeps the v1 description verbatim in the annex, only its headings renamed', async () => {
+	it('keeps the v1 description verbatim in the annex, only its headings renamed (Opus #51 r1, finding 1)', async () => {
 		const markdown = await readDoc('methodology');
-		const blocks = [
+		const v1 = [
 			...markdown.matchAll(
 				/<!-- before-effect 2\.0\.0 -->\n\n([\s\S]*?)\n\n<!-- \/before-effect -->/g,
 			),
 		].map((match) => match[1] ?? '');
-		const [intro, body] = blocks;
+		const [intro, body, , , attestations, cutoff] = v1;
 		expect(body?.startsWith('## What is published')).toBe(true);
+		expect(attestations?.startsWith('At 01:45Z the attest workflow')).toBe(true);
+		expect(cutoff?.startsWith('**Publication cutoff.**')).toBe(true);
 		const annexStart = markdown.indexOf('## Annex: methodology v1.0.0');
 		const annex = markdown.slice(annexStart, markdown.indexOf('<!-- /effect -->', annexStart));
 		const renamed = (body ?? '').replace(/^(#{2,3}) (.*)$/gm, '#$1 $2 (v1.0.0)');
 		expect(annex).toContain(`${intro}\n\n${renamed}`);
+		expect(annex).toContain(`### Attestations (v1.0.0)\n\n${attestations}\n\n${cutoff}`);
 		expect(annex).not.toMatch(/PROVISIONAL/);
 	});
 

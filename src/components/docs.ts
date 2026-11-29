@@ -70,8 +70,33 @@ const marked = new Marked({
 	},
 });
 
+/**
+ * A doc's markdown with its includes resolved. `<!-- include FILE -->`, on a line of its own, is
+ * replaced by docs/FILE, so one text can sit in two places: the v1.0.0 description in place until
+ * v2.0.0 takes effect, and in the annex from then. `<!-- include FILE annex VERSION -->` includes it
+ * with each heading one level down and marked "(VERSION)", so its ids never collide with the text
+ * it was replaced by. An included file includes nothing.
+ */
 export async function readDoc(name: DocName): Promise<string> {
-	return readFile(path.join(DOCS_DIR, `${name}.md`), 'utf8');
+	const doc = await readFile(path.join(DOCS_DIR, `${name}.md`), 'utf8');
+	const includes = [...doc.matchAll(/^<!-- include (\S+?\.md)(?: annex (\S+))? -->$/gm)];
+	const files = new Map<string, string>();
+	for (const [, file] of includes) {
+		if (file === undefined || files.has(file)) continue;
+		const text = await readFile(path.join(DOCS_DIR, file), 'utf8');
+		if (text.includes('<!-- include')) throw new Error(`docs/${file} includes another file`);
+		files.set(file, text.trimEnd());
+	}
+	return doc.replace(
+		/^<!-- include (\S+?\.md)(?: annex (\S+))? -->$/gm,
+		(_, file: string, annexOf: string | undefined) => {
+			const text = files.get(file);
+			if (text === undefined) throw new Error(`docs/${file} was not read`);
+			return annexOf === undefined
+				? text
+				: text.replace(/^(#{2,5}) (.*)$/gm, `#$1 $2 (${annexOf})`);
+		},
+	);
 }
 
 /**
@@ -89,6 +114,8 @@ export async function readDoc(name: DocName): Promise<string> {
  * - `<!-- effect 2.0.0 -->…<!-- /effect -->` from the release's `effectiveAt`, once its cutover is
  *   activated (announced, not withdrawn): a postponement moves the instant with it;
  * - `<!-- before-effect 2.0.0 -->…<!-- /before-effect -->` otherwise.
+ * And `<!-- repo 2.0.0 -->…<!-- /repo -->` never: a note for readers of the source file, who see
+ * every passage at once (the markers are invisible there).
  * Malformed markers are an error, never silently shown or hidden (`checkNoticeMarkers`).
  */
 export function gateNotices(markdown: string, now: Date): string {
@@ -102,39 +129,44 @@ export function gateNoticesIn(
 	releases: readonly Methodology[],
 ): string {
 	checkNoticeMarkers(markdown, releases);
-	const gated = markdown.replace(
-		/<!-- (notice|before-notice|log|upcoming|effect|before-effect) (\S+) -->\n([\s\S]*?)<!-- \/\1 -->\n?/g,
-		(_, kind: string, version: string, passage: string) => {
-			const release = releases.find((candidate) => candidate.parameters.version === version);
-			if (release === undefined) throw new Error(`docs mark a notice of ${version}, no release`);
-			const published = isNoticePublished(release, now);
-			const standing = published && !release.withdrawn;
-			const inEffect = isActiveIn(releases)(release) && now >= effectiveAt(release, releases);
-			const shown = {
-				notice: standing,
-				'before-notice': !standing,
-				log: published,
-				upcoming: standing && !inEffect,
-				effect: inEffect,
-				'before-effect': !inEffect,
-			}[kind];
-			if (shown === undefined) throw new Error(`docs mark an unknown passage kind ${kind}`);
-			return shown ? passage : '';
-		},
-	);
+	const gated = markdown.replace(PASSAGE, (_, kind: string, version: string, passage: string) => {
+		const release = releases.find((candidate) => candidate.parameters.version === version);
+		if (release === undefined) throw new Error(`docs mark a notice of ${version}, no release`);
+		const published = isNoticePublished(release, now);
+		const standing = published && !release.withdrawn;
+		const inEffect = isActiveIn(releases)(release) && now >= effectiveAt(release, releases);
+		const shown = {
+			notice: standing,
+			'before-notice': !standing,
+			log: published,
+			upcoming: standing && !inEffect,
+			effect: inEffect,
+			'before-effect': !inEffect,
+			repo: false,
+		}[kind];
+		if (shown === undefined) throw new Error(`docs mark an unknown passage kind ${kind}`);
+		return shown ? passage : '';
+	});
 	// Every marker was strict and so was consumed: anything marker-like left over is an error.
 	if (MARKER_LIKE.test(gated))
 		throw new Error('docs leave a notice marker the gate did not consume');
 	return gated;
 }
 
+/** Every passage kind `gateNoticesIn` knows, as a regex alternation. */
+const KINDS = 'notice|before-notice|log|upcoming|effect|before-effect|repo';
+
+/** A passage, from its opening marker to its closing one. */
+const PASSAGE = new RegExp(`<!-- (${KINDS}) (\\S+) -->\n([\\s\\S]*?)<!-- \\/\\1 -->\n?`, 'g');
+
+/** Where anything marker-like begins, whether or not it is ever closed by `-->`. */
+const MARKER_START = new RegExp(`<!--\\s*\\/?\\s*(?:${KINDS})\\b`);
+
 /** Anything that looks like a notice marker, in whatever spacing. */
-const MARKER_LIKE =
-	/<!--\s*\/?\s*(?:notice|before-notice|log|upcoming|effect|before-effect)\b[^]*?-->/;
+const MARKER_LIKE = new RegExp(`${MARKER_START.source}[^]*?-->`);
 
 /** The one form a marker may take: `<!-- kind version -->` opens, `<!-- /kind -->` closes. */
-const STRICT_MARKER =
-	/^<!-- (\/?)(notice|before-notice|log|upcoming|effect|before-effect)(?: (\S+))? -->$/;
+const STRICT_MARKER = new RegExp(`^<!-- (\\/?)(${KINDS})(?: (\\S+))? -->$`);
 
 /**
  * Every notice marker, checked as a structure before anything is hidden. Each must be in the one
@@ -143,13 +175,25 @@ const STRICT_MARKER =
  * mismatched closer, or an opener left open throws, so no malformed marker can show a passage early.
  */
 function checkNoticeMarkers(markdown: string, releases: readonly Methodology[]): void {
+	// Every marker-like opening must start a complete marker: one with no `-->` is never consumed by
+	// the gate, so it would leave what follows it shown.
+	const complete = new Set(
+		[...markdown.matchAll(new RegExp(MARKER_LIKE.source, 'g'))].map((match) => match.index),
+	);
+	for (const start of markdown.matchAll(new RegExp(MARKER_START.source, 'g'))) {
+		if (!complete.has(start.index))
+			throw new Error(`docs hold an unterminated notice marker at offset ${start.index}`);
+	}
 	let open: { kind: string; version: string } | null = null;
 	for (const match of markdown.matchAll(new RegExp(MARKER_LIKE.source, 'g'))) {
 		const marker = match[0];
 		const strict = STRICT_MARKER.exec(marker);
+		const before = match.index === 0 ? '\n' : markdown[match.index - 1];
 		const after = markdown[match.index + marker.length];
-		if (strict === null || (after !== '\n' && after !== undefined))
-			throw new Error(`docs hold ${JSON.stringify(marker)}, not a notice marker in its exact form`);
+		if (strict === null || before !== '\n' || (after !== '\n' && after !== undefined))
+			throw new Error(
+				`docs hold ${JSON.stringify(marker)}, not a notice marker on a line of its own`,
+			);
 		const [, closing, kind, version] = strict;
 		if (closing === '/') {
 			if (open === null || open.kind !== kind || version !== undefined)

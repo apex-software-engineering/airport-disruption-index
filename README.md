@@ -2,6 +2,15 @@
 
 Airport Disruption Index: settlement-grade FAA ground-stop index (airports.apexsofteng.com)
 
+## Methodology
+
+The methodology in effect is published at
+[airports.apexsofteng.com/methodology](https://airports.apexsofteng.com/methodology), dated and
+versioned. Its source, [docs/methodology.md](docs/methodology.md) with the v1.0.0 description in
+[docs/methodology-v1.md](docs/methodology-v1.md), holds every version's text at once: the site shows
+each passage only while it applies (v1.0.0 for the UTC days 2026-11-17 to 2026-12-31, v2.0.0 for the
+US Eastern days from 2027-01-01).
+
 ## Source and reproducing
 
 The source is public. Every number on the site can be reproduced from it; see the
