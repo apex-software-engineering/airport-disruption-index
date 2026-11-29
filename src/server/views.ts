@@ -63,7 +63,7 @@ export const roundUrl = (id: string) => `${API_BASE}/rounds/${id}`;
 /**
  * Today's running (provisional) value as of `now`, or, between the last day of one release and
  * the first day of the next, the transition with no value. The collection heartbeat (`asOf`,
- * `lastRound`) is in both shapes.
+ * `lastRound`, the latest stored round whatever day it falls in) is in both shapes.
  */
 export async function currentView(store: ObjectStore, now: Date) {
 	const at = dayAt(now);
@@ -121,7 +121,9 @@ async function provisionalView(store: ObjectStore, today: SettlementDay, now: Da
 		hourly: day.hourly,
 		coverage: { ...day.coverage, elapsedSlots: elapsed },
 		latestSlot,
-		lastRound: lastRoundOf(rounds),
+		// The collection heartbeat, never the day's window: a day that has just started (the first ET
+		// day at 05:00Z) holds no round yet, though collection is live.
+		lastRound: await heartbeat(store, now),
 	};
 }
 

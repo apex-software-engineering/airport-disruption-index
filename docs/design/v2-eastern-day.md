@@ -158,7 +158,18 @@ deployment, after the first has been read back:
    `before-notice` passages the registry no longer needs and the markers.
 
    **This deployment is the rollback floor** (below). Until it deploys there is no cutover to
-   protect.
+   protect. It must be live in production before `effectiveAt(v2)`, with its commit and time
+   recorded on the incident log; a step-2 build is never promoted after that instant (the cutover is
+   postponed by a fresh notice instead), since it would start v2 over an interval v1 may already
+   have collected.
+
+   **Postponement and withdrawal after step 2.** A postponement is a new notice: its own incidents
+   entry, its own public readback record and proof (with registry fields for them), and a fresh 30
+   days to the new effective day, announced before the postponement close. Step-2 CI does not check
+   this: it accepts the original record for a postponed release (the announced day may be earlier
+   than the registry's, never later), so the fresh notice is a process rule. A withdrawal keeps N
+   and B, restores v1's open end and stops new indicative prints. Either is a registry change whose
+   deployment raises the rollback floor again.
 
 **When the cutover happens.** v1 rule 4 says a new version "takes effect only at 00:00Z of a UTC
 day" and is announced at least 30 days before. v2 complies as written:

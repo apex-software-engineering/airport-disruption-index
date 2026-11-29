@@ -143,6 +143,21 @@ export function effectiveAt(
 	return dayWindow(predecessor, release.effectiveFrom).start;
 }
 
+/**
+ * The latest settlement day whose cutoff (`settlesAt`) has passed at `now`: where a history ends by
+ * default. Across the cutover it stays on v1's last day until the first ET day settles at 05:30Z
+ * the next morning. Null before any day has settled.
+ */
+export function latestSettledDay(now: Date): DayLabel | null {
+	const first = RELEASES[0]?.effectiveFrom;
+	if (first === undefined) throw new Error('the registry has no release');
+	for (let label = utcDateOf(now); label >= first; label = addDays(label, -1)) {
+		if (settlementReleaseOrNull(label) !== null && settlesAt(settlementDay(label).window) <= now)
+			return label;
+	}
+	return null;
+}
+
 /** v1 settlement rule 4: a new version is announced at least 30 days before it takes effect. */
 export const NOTICE_PERIOD_MS = 30 * DAY_MS;
 
