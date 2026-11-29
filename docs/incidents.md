@@ -10,13 +10,14 @@ prints themselves, under this log.
 
 <!-- log 2.0.0 -->
 
-- **2026-11-29: indicative ET days 2026-11-22 and 2026-11-23 are currently `PENDING`.** Both
-  reference the v1 day 2026-11-23, whose revision 1 was attested after its cutoff (see 2026-11-23
-  below). Neither has a verified reference, so their proofs report `PENDING`, not `MATCH`. That
-  changes only if a later revision of 2026-11-23, a correction, is attested before its own cutoff
-  and becomes the verified reference. Their prints are unchanged. Follow-up: the operator's Mac mini
-  dispatches the v2.0.0 notice readback every 30 minutes until its proof reaches a Bitcoin block;
-  the workflow's own schedule stays as a fallback.
+- **2026-11-29: indicative ET days 2026-11-22 and 2026-11-23 are currently `PENDING`.** Each is
+  proved against two v1 days, and each misses one verified reference: 2026-11-23, whose revision 1
+  was attested after its cutoff (see 2026-11-23 below). Their other references, 2026-11-22 and
+  2026-11-24, verify as `MATCH`. So their proofs report `PENDING`, not `MATCH`. They could reach
+  `MATCH` only through a verified correction revision of 2026-11-23, under the correction rules; a
+  receipt conflict with such a revision would make them `MISMATCH`. Their prints are unchanged.
+  Follow-up: from 2026-11-29 the operator's Mac mini dispatches the v2.0.0 notice readback every 30
+  minutes until its proof reaches a Bitcoin block; the workflow's own schedule stays as a fallback.
 
 <!-- /log -->
 
@@ -95,14 +96,17 @@ prints themselves, under this log.
   - **What is lost.** `npm run verify-attestation -- 2026-11-23` reports `MISMATCH` for revision 1,
     and always will. The mismatch is in the timestamp, which is after the cutoff, not in the print.
     Nothing outside the operator's storage rules out a rewrite of the print between settlement and
-    block 977505, about 34 hours, where the usual gap is about 75 minutes.
-  - **What it means.** Every attest run created from 2026-11-24 through 2026-11-30 has 2026-11-23 in
-    its 7-day window and reports `1 day(s) not attested`. The run of 2026-12-01 is the first without
-    it.
+    block 977505: the calendar accepted the stamp at 2026-11-25T10:31:43Z and the block followed
+    about 34 hours after settlement. On every other day so far the block came 9 to 10 hours after
+    settlement; a run that starts on time reaches its block about 12 minutes after stamping, roughly
+    1.5 hours after settlement.
+  - **What it means.** Every scheduled attest run from 2026-11-26 through 2026-11-30 checks 7 days,
+    includes 2026-11-23 and reports `1 day(s) not attested`. The scheduled runs of 2026-12-01 are
+    the first without it. Runs the operator's Mac mini dispatches check one day and are unaffected.
   - **Follow-up.** The attest workflow has also been scheduled at 05:45Z and 06:45Z since
     2026-11-26, so a failed run is retried the same day. Because GitHub can start scheduled runs
-    hours late, the operator's Mac mini is being changed to dispatch it at 01:45Z, 05:45Z and
-    06:45Z; the workflow's own schedules stay as a fallback.
+    hours late, from 2026-11-29 the operator's Mac mini is configured to dispatch it at 01:45Z,
+    05:45Z and 06:45Z, one day per dispatch; the workflow's own schedules stay as a fallback.
 
   Discussion: issue #48.
 
