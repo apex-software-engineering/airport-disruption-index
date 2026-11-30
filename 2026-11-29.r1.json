@@ -1,0 +1,10 @@
+{
+	"schema": "adi.attestation/1",
+	"date": "2026-11-29",
+	"revision": 1,
+	"printHash": "5649a2f43541871bf9129b856654ad354ba83d2ec848436d3e0f8b00bb5e5d90",
+	"roundsDigest": "490d9ca9ec279a52e541e37ac1e1b266389438be0a2baafcf29e96bb7a0c8950",
+	"parameterHash": "e9ef6e94b84699bffefa850b78138355bb427563f6ae42a28567e0ec4303c363",
+	"methodologyVersion": "1.0.0",
+	"deployedCommit": "1f9541d00edd3338d555d9052e27c34947d27b8f"
+}
