@@ -54,13 +54,7 @@ export function IndexChart({
 			<IndexChartPlot
 				ranges={model.ranges}
 				initial={model.initial}
-				hero={
-					model.headline === null ? (
-						<NoValueHero suspended={all.bands.length > 0} />
-					) : (
-						<Hero headline={model.headline} />
-					)
-				}
+				hero={model.headline === null ? <NoValueHero /> : <Hero headline={model.headline} />}
 				tooltips={tooltips}
 			/>
 			<Legend />
@@ -122,16 +116,18 @@ function Hero({ headline }: { headline: Headline }) {
 	);
 }
 
-/** No day in the chart has a value: said plainly, in the headline's place. */
-function NoValueHero({ suspended }: { suspended: boolean }) {
+/**
+ * No day in the chart has a value: said plainly, in the headline's place. The chart has at least
+ * one point, and one without a value is suspended, so every settled day is.
+ */
+function NoValueHero() {
 	return (
 		<div role='group' aria-label='ADI, no value'>
 			<p className='text-ink-subtle text-xs tracking-wide uppercase'>ADI</p>
 			<p className='text-ink-muted mt-1 text-4xl font-semibold tracking-tight'>No value yet</p>
 			<p className='text-ink-muted mt-2 max-w-md text-sm'>
-				{suspended ? 'Every settled day so far is suspended, ' : 'No day has settled yet, '}
-				and today has no valid round, so there is no number to show. The chart below shows every
-				print that exists.
+				Every settled day so far is suspended, and today has no valid round, so there is no number
+				to show. The chart below shows every print that exists.
 			</p>
 		</div>
 	);

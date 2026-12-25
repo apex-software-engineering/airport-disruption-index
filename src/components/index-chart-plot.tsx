@@ -4,11 +4,13 @@
  * server builds every range (`index-series.ts`) and renders every tooltip body, so this file only
  * draws and responds. The plot is drawn at its measured size, so text and marks stay at their
  * real pixel sizes on a phone. Until it is measured the plot keeps its space but stays hidden, so
- * it never paints at a guessed size and then jumps; without scripting the guessed size shows.
+ * it never paints at a guessed size and then jumps; without scripting the guessed size shows, and
+ * the range buttons, which could do nothing, do not.
  *
  * Hover and keyboard focus are tracked apart: the pointer leaving never drops the focus ring, and
- * Escape hides only the tooltip. The focused point is described by the tooltip, so a screen
- * reader hears the same local time a sighted reader sees.
+ * Escape hides only the tooltip. The focused point is described by its own copy of the tooltip
+ * body, whatever the tooltip shows, so a screen reader always hears the local time a sighted
+ * reader can see.
  */
 import {
 	useEffect,
@@ -101,13 +103,15 @@ export function IndexChartPlot({
 	const [selected, setSelected] = useState(initial);
 	const [hovered, setHovered] = useState<number | null>(null);
 	const [focused, setFocused] = useState<number | null>(null);
+	/** The point Tab enters the plot at: the last one focused, or the newest. */
+	const [tabStop, setTabStop] = useState<number | null>(null);
 	/** Escape hides the focused point's tooltip until focus moves. */
 	const [dismissed, setDismissed] = useState(false);
 	const { ref, size } = useMeasuredSize<HTMLDivElement>();
 	const pointRefs = useRef<(SVGGElement | null)[]>([]);
 	const summaryId = useId();
 	const disabledId = useId();
-	const tooltipId = useId();
+	const descriptionId = useId();
 	const hatchId = useId();
 
 	const range = ranges.find((candidate) => candidate.id === selected);
@@ -135,6 +139,7 @@ export function IndexChartPlot({
 		setSelected(id);
 		setHovered(null);
 		setFocused(null);
+		setTabStop(null);
 	};
 
 	const nearest = (event: PointerEvent<SVGRectElement>): number | null => {
@@ -157,6 +162,7 @@ export function IndexChartPlot({
 		}[event.key];
 		if (event.key === 'Escape') {
 			setDismissed(true);
+			setHovered(null);
 			return;
 		}
 		if (next === undefined || next < 0 || next >= points.length) return;
@@ -171,13 +177,13 @@ export function IndexChartPlot({
 
 	const onFocus = (index: number) => {
 		setFocused(index);
+		setTabStop(index);
 		setDismissed(false);
 	};
 
 	const shown = size === null ? null : (hovered ?? (dismissed ? null : focused));
 	const activePoint = shown === null ? undefined : points[shown];
-	const describesFocused = shown !== null && shown === focused;
-	const tabStop = focused ?? points.length - 1;
+	const focusedPoint = focused === null ? undefined : points[focused];
 	const disabled = ranges.filter((candidate) => candidate.disabledReason !== null);
 	const tooltipWidth = Math.min(TOOLTIP_WIDTH, width);
 
@@ -188,7 +194,7 @@ export function IndexChartPlot({
 				<div
 					role='group'
 					aria-label='Chart range'
-					className='border-line inline-flex rounded border p-0.5 text-xs font-medium'>
+					className='noscript:hidden border-line inline-flex rounded border p-0.5 text-xs font-medium'>
 					{ranges.map((candidate) => {
 						const off = candidate.disabledReason !== null;
 						return (
@@ -266,14 +272,13 @@ export function IndexChartPlot({
 						// Exactly the band's days wide, so it never covers a neighbouring day with no print.
 						const days = band.lastDay - band.firstDay + 1;
 						const bandWidth = days * slot;
-						const inset = bandWidth > 4 ? 0.5 : 0;
 						const left = xOf(band.firstDay) - slot / 2;
 						return (
 							<g key={band.firstDay} aria-hidden data-suspended-band={days}>
 								<rect
-									x={left + inset}
+									x={left}
 									y={PLOT.top}
-									width={bandWidth - 2 * inset}
+									width={bandWidth}
 									height={plotHeight}
 									fill={`url(#${hatchId})`}
 								/>
@@ -336,9 +341,9 @@ export function IndexChartPlot({
 								}}
 								role='img'
 								aria-label={pointLabel(point)}
-								aria-describedby={describesFocused && index === focused ? tooltipId : undefined}
+								aria-describedby={index === focused ? descriptionId : undefined}
 								data-chart-point={point.date}
-								tabIndex={index === tabStop ? 0 : -1}
+								tabIndex={index === (tabStop ?? points.length - 1) ? 0 : -1}
 								onFocus={() => onFocus(index)}
 								onBlur={onBlur}
 								onKeyDown={(event) => onKeyDown(event, index)}
@@ -385,11 +390,15 @@ export function IndexChartPlot({
 						}}
 					/>
 				</svg>
+				{focusedPoint === undefined ? null : (
+					<div id={descriptionId} hidden>
+						{tooltips[focusedPoint.date]}
+					</div>
+				)}
 				{activePoint === undefined ? null : (
 					<div
-						id={tooltipId}
 						data-chart-tooltip
-						aria-hidden={!describesFocused}
+						aria-hidden
 						className='border-line bg-page pointer-events-none absolute z-10 rounded border px-3 py-2 text-sm shadow-sm'
 						style={{
 							width: tooltipWidth,
@@ -413,7 +422,7 @@ export function IndexChartPlot({
 					.
 				</p>
 				{disabled.length === 0 ? null : (
-					<p id={disabledId}>
+					<p id={disabledId} className='noscript:hidden'>
 						{disabled.map((candidate) => candidate.label).join(' and ')}{' '}
 						{disabled.length === 1 ? 'is' : 'are'} off until more days settle: each would show the
 						same points as the next range up.

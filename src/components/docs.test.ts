@@ -19,9 +19,12 @@ import {
 /** Either side of v2.0.0's notice instant (noticePublishedAt). */
 const BEFORE = new Date('2026-11-28T23:59:59.999Z');
 const FROM = new Date('2026-11-29T00:00:00.000Z');
+/** Either side of v2.0.0's effective instant, the one instant the docs still change at. */
+const LAST_V1 = new Date('2026-12-31T23:59:59.999Z');
+const E_AT = new Date('2027-01-01T00:00:00.000Z');
 const INSTANTS = [
-	['before the notice', BEFORE],
-	['from the notice', FROM],
+	['just before v2.0.0 takes effect', LAST_V1],
+	['from the instant it does', E_AT],
 ] as const;
 
 describe('docs rendering', () => {
@@ -47,29 +50,37 @@ describe('docs rendering', () => {
 		},
 	);
 
-	it('shows a notice’s passages from its instant and the passages it replaces until then', async () => {
-		const before = await renderDoc('methodology', BEFORE);
-		expect(before).toContain('methodology v1.0.0</h1>');
-		expect(before).not.toContain('v2.0.0');
-		expect(await renderDoc('incidents', BEFORE)).not.toContain('v2.0.0');
-		const from = await renderDoc('methodology', FROM);
-		expect(from).toContain('id="settlement-rules-v200-et-days-from-2027-01-01"');
-		expect(from).toContain('id="settlement-rules-v100-utc-days-2026-11-17-to-2026-12-31"');
-		expect(from).not.toContain('methodology v1.0.0</h1>');
+	it.each(INSTANTS)(
+		'shows both versions’ settlement rules and the indicative proof %s, under a versionless title',
+		async (_, now) => {
+			const page = await renderDoc('methodology', now);
+			expect(page).toContain('>Airport Disruption Index — methodology</h1>');
+			expect(page).toContain('id="settlement-rules-v200-et-days-from-2027-01-01"');
+			expect(page).toContain('id="settlement-rules-v100-utc-days-2026-11-17-to-2026-12-31"');
+			expect(page).toContain('npm run reproduce -- --indicative &lt;date&gt; --dir attestations');
+			expect(page).toContain('00:00 America/New_York under v2.0.0 rule 4');
+			expect(page).toContain('Deploy a cutover before it takes effect, and never late.');
+		},
+	);
+
+	it('gates no passage of any doc on a notice that can no longer change (#52)', async () => {
+		for (const name of DOC_NAMES) {
+			expect(await readDoc(name), name).not.toMatch(
+				/<!-- \/?(?:before-notice|notice|upcoming|log)\b/,
+			);
+		}
 	});
 
-	it('discloses nothing of the indicative series before the instant, by content (#41 r2)', async () => {
-		// The one passage live before the notice that names the series: the rollback rule for it.
-		const ROLLBACK_RULE =
-			'<code>upcoming</code> block and the indicative series. A deployment from before it';
-		for (const name of DOC_NAMES) {
-			const html = (await renderDoc(name, BEFORE)).replaceAll(ROLLBACK_RULE, '');
-			expect(html, name).not.toMatch(/indicative/i);
-			expect(html, name).not.toContain('2.0.0');
-		}
-		const from = await renderDoc('methodology', FROM);
-		expect(from).toContain('npm run reproduce -- --indicative &lt;date&gt; --dir attestations');
-		expect(from).toContain('within those 12 hours');
+	it('reads the same on the incident log before and after v2.0.0 takes effect (#52)', async () => {
+		const log = await renderDoc('incidents', LAST_V1);
+		expect(await renderDoc('incidents', E_AT)).toBe(log);
+		const text = log.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+		expect(text).toContain('v2.0.0&#39;s effective instant is 00:00Z of a UTC day');
+		expect(text).toContain('Neither was, so v2 can no longer be postponed or withdrawn');
+		// The notice period's own tense, wrong from the effective instant on.
+		expect(text).not.toMatch(
+			/v2(?:\.0\.0)? (?:still )?takes effect|it takes effect|holds only if|is scheduled|Until then/,
+		);
 	});
 
 	it('states each announced release’s N on its incidents entry, as the registry has it', async () => {
@@ -177,8 +188,6 @@ describe('docs rendering', () => {
 });
 
 describe('the methodology described by the version in effect', () => {
-	const LAST_V1 = new Date('2026-12-31T23:59:59.999Z');
-	const E_AT = new Date('2027-01-01T00:00:00.000Z');
 	const FIRST_ET_DAY = new Date('2027-01-01T05:00:00.000Z');
 	const doc =
 		'<!-- before-effect 2.0.0 -->\nv1 runs\n<!-- /before-effect -->\n' +
@@ -236,6 +245,7 @@ describe('the methodology described by the version in effect', () => {
 			expect(inEffect).toContain('The sections below describe v2.0.0');
 			expect(inEffect).toContain('v2.0.0, ET days from 2027-01-01, announced 2026-11-29');
 			expect(inEffect).not.toContain('scheduled');
+			expect(inEffect).not.toMatch(/if v2\.0\.0 takes effect|if it is postponed/);
 		}
 	});
 
@@ -303,7 +313,7 @@ describe('the methodology described by the version in effect', () => {
 				/<!-- before-effect 2\.0\.0 -->\n\n([\s\S]*?)\n\n<!-- \/before-effect -->/g,
 			),
 		].map((match) => match[1] ?? '');
-		const [intro, body, , , attestations, cutoff] = v1;
+		const [intro, , body, , , attestations, cutoff] = v1;
 		expect(body?.startsWith('## What is published')).toBe(true);
 		expect(attestations?.startsWith('At 01:45Z the attest workflow')).toBe(true);
 		expect(cutoff?.startsWith('**Publication cutoff.**')).toBe(true);
