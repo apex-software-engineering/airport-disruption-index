@@ -11,7 +11,7 @@ describe('the indicative series when stored objects cannot be served (Sol #38 r1
 			/>,
 		);
 		expect(html.replace(/<[^>]*>/g, '')).toContain(
-			'One stored indicative object could not be served as its day’s print. It is listed as',
+			'One stored indicative object could not be served as its day’s print. A day with no other print is not shown. The object is listed as',
 		);
 		expect(html).toContain('href="/api/v1/indicative/history"');
 	});

@@ -384,8 +384,10 @@ describe('stored indicative objects that are not their day’s print (#34, item 
 		const line = renderToStaticMarkup(
 			createElement(IndicativeIncomplete, { misfiled: history.misfiled }),
 		).replace(/<[^>]*>/g, '');
-		expect(line).toContain('One stored indicative object could not be served as its day’s print.');
-		expect(line).not.toMatch(/not shown|missing/);
+		// The day has another print and is shown, so the line must not say otherwise.
+		expect(line).toContain(
+			'One stored indicative object could not be served as its day’s print. A day with no other print is not shown.',
+		);
 	});
 
 	it('reports a listed key that cannot be read, never drops it silently (Sol #38 r1, finding 5)', async () => {
