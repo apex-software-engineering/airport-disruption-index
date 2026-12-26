@@ -38,10 +38,12 @@ prints themselves, under this log.
   - **Effective instant.** As v1 rule 4 requires, v2.0.0's effective instant is **00:00Z of a UTC
     day, 2027-01-01T00:00Z**, at least 30 days after this notice. Its first settlement day, ET day
     2027-01-01, starts at 05:00Z (00:00 EST). No rule is amended. **This notice made that date
-    conditional on two things:** its public readback recorded and its timestamp proof in a Bitcoin
-    block by 2026-12-02T00:00Z, which was met (see the effective-date record below), and the
-    follow-up registry change deployed before 2027-01-01T00:00Z. Failing either, v1.0.0 continues,
-    and this log says so.
+    conditional on two things, and both were met.** Its public readback had to be recorded, with its
+    timestamp proof in a Bitcoin block, by 2026-12-02T00:00Z: see the effective-date record below.
+    The follow-up registry change had to be deployed before 2027-01-01T00:00Z: it was first deployed
+    at commit `1f9541d00edd3338d555d9052e27c34947d27b8f`, production deployment ready at
+    2026-11-29T09:10:35Z (`dpl_2TDkj4Hg7LNohGLB87rb6WvEMFxF`). Had either failed, v1.0.0 would have
+    continued, and this log would have said so.
   - **Rules for v2 days.** The settlement rules become version-scoped. v1.0.0 days keep the v1 rules
     word for word. v2.0.0 days follow the v2 rules published with this notice, rules 1 to 8:
     - deadlines are durations from the day's end (cutoff +30 min, publication +90 min, corrections
@@ -64,10 +66,10 @@ prints themselves, under this log.
     corrected. Corrections are never used to apply v2 to past days (rule 8).
   - **Postponement or withdrawal.** Either had to be announced on this log **no later than
     2026-12-18T00:00Z**, 14 days before the effective instant. Neither was, so v2 can no longer be
-    postponed or withdrawn; only the conditions above apply to its date. A postponed v2 would have
-    had a new effective day at least 30 days after the postponement notice (a fresh 30 days). A
-    withdrawn v2 would have left v1 in effect with no end date and ended the indicative series, its
-    published prints kept and labelled indicative. No day is ever printed under two methodologies.
+    postponed or withdrawn. A postponed v2 would have had a new effective day at least 30 days after
+    the postponement notice (a fresh 30 days). A withdrawn v2 would have left v1 in effect with no
+    end date and ended the indicative series, its published prints kept and labelled indicative. No
+    day is ever printed under two methodologies.
   - **Effective-date record.** This entry is demonstrably public on the site at N, the instant
     recorded once by a public readback of this notice in `notices/2.0.0.readback.json` on the
     attestations branch and timestamped with OpenTimestamps. **It was public from

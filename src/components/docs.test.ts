@@ -63,12 +63,21 @@ describe('docs rendering', () => {
 		},
 	);
 
-	it('gates no passage of any doc on a notice that can no longer change (#52)', async () => {
+	it('gates no passage of any doc on v2.0.0’s notice, which can no longer change (#52)', async () => {
 		for (const name of DOC_NAMES) {
 			expect(await readDoc(name), name).not.toMatch(
-				/<!-- \/?(?:before-notice|notice|upcoming|log)\b/,
+				/<!-- (?:before-notice|notice|upcoming|log) 2\.0\.0 -->/,
 			);
 		}
+	});
+
+	it('records the deployment that activated v2.0.0’s cutover on its incidents entry', async () => {
+		const log = (await renderDoc('incidents', E_AT)).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+		const entry = log.slice(log.indexOf('methodology v2.0.0 announced'), log.indexOf('issue #11'));
+		expect(entry).toContain('conditional on two things, and both were met.');
+		expect(entry).toContain(
+			'at commit 1f9541d00edd3338d555d9052e27c34947d27b8f, production deployment ready at 2026-11-29T09:10:35Z',
+		);
 	});
 
 	it('reads the same on the incident log before and after v2.0.0 takes effect (#52)', async () => {
@@ -79,7 +88,7 @@ describe('docs rendering', () => {
 		expect(text).toContain('Neither was, so v2 can no longer be postponed or withdrawn');
 		// The notice period's own tense, wrong from the effective instant on.
 		expect(text).not.toMatch(
-			/v2(?:\.0\.0)? (?:still )?takes effect|it takes effect|holds only if|is scheduled|Until then/,
+			/v2(?:\.0\.0)? (?:still )?takes effect|it takes effect|holds only if|is scheduled|Until then|v1\.0\.0 continues/,
 		);
 	});
 
