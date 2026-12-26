@@ -26,6 +26,16 @@ async function openHome(page: Page) {
 	await expect(chartOf(page).locator('svg[aria-describedby]')).toBeVisible();
 	return chartOf(page);
 }
+
+/** The focused point is described by its day in local time, whatever the tooltip shows. */
+async function expectDescribed(page: Page) {
+	const focused = chartOf(page).locator('[data-chart-point]:focus');
+	const id = await focused.getAttribute('aria-describedby');
+	const description = chartOf(page).locator(`[id="${id}"]`);
+	await expect(description).toContainText((await focused.getAttribute('data-chart-point')) ?? '');
+	await expect(description.locator('[data-local-time]').first()).toHaveText(LOCAL_DAY);
+}
+
 const plotted = (page: Page) => chartOf(page).locator('[data-chart-point]');
 const sources = (page: Page) => chartOf(page).locator('figcaption a');
 
@@ -45,6 +55,9 @@ test.describe('only suspended days', () => {
 	}) => {
 		const chart = await openHome(page);
 		await expect(chart.getByRole('group', { name: 'ADI, no value' })).toContainText('No value yet');
+		await expect(chart).toContainText(
+			'Every settled day so far is suspended, and today has no valid round',
+		);
 		await expect(chart.locator('[data-suspended-band]')).toHaveCount(1);
 		await expect(chart.locator('[data-suspended-band]')).toHaveAttribute(
 			'data-suspended-band',
@@ -96,20 +109,30 @@ test.describe('a long history', () => {
 		await expect(chart.locator('[data-suspended-band="3"]')).toHaveCount(1);
 	});
 
-	test('a missing day stays blank beside a band, even at phone width', async ({ page }) => {
-		await page.setViewportSize({ width: 375, height: 800 });
-		const chart = await openHome(page);
-		await chart.getByRole('button', { name: 'All' }).click();
-		// About 0.7px per day across 400 days: a band is its days wide, never a fixed minimum.
-		const widths = await chart
-			.locator('[data-suspended-band] rect')
-			.evaluateAll((rects) => rects.map((rect) => Number(rect.getAttribute('width'))));
-		expect(widths).toHaveLength(2);
-		for (const width of widths) expect(width).toBeLessThan(3);
-		expect(
-			await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-		).toBeLessThanOrEqual(0);
-	});
+	for (const width of [390, 1280]) {
+		test(`each band is exactly its days wide at ${width}px, so a missing day beside it stays blank`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			const chart = await openHome(page);
+			await chart.getByRole('button', { name: 'All' }).click();
+			const plot = Number(
+				await chart.locator('svg[aria-describedby] > rect').getAttribute('width'),
+			);
+			const bands = await chart.locator('[data-suspended-band]').evaluateAll((groups) =>
+				groups.map((group) => ({
+					days: Number(group.getAttribute('data-suspended-band')),
+					width: Number(group.querySelector('rect')?.getAttribute('width')),
+				})),
+			);
+			expect(bands.map((band) => band.days).sort()).toEqual([1, 3]);
+			for (const band of bands)
+				expect(band.width).toBeCloseTo((band.days * plot) / LONG_HISTORY_DAYS, 6);
+			expect(
+				await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+			).toBeLessThanOrEqual(0);
+		});
+	}
 
 	test('keyboard focus survives the pointer and Escape, and the tooltip describes it', async ({
 		page,
@@ -120,11 +143,7 @@ test.describe('a long history', () => {
 		await page.keyboard.press('ArrowLeft');
 		const focused = chart.locator('[data-chart-point]:focus');
 		await expect(focused).toHaveCount(1);
-		const tooltipId = await chart.locator('[data-chart-tooltip]').getAttribute('id');
-		await expect(focused).toHaveAttribute('aria-describedby', tooltipId ?? 'missing');
-		await expect(chart.locator(`[id="${tooltipId}"] [data-local-time]`).first()).toHaveText(
-			LOCAL_DAY,
-		);
+		await expectDescribed(page);
 
 		// The pointer passing over and leaving never takes the focus away.
 		const box = await chart.locator('svg').first().boundingBox();
@@ -141,4 +160,59 @@ test.describe('a long history', () => {
 		await expect(focused).toHaveAttribute('tabindex', '0');
 		await expect(chart.locator('[data-chart-point][tabindex="0"]')).toHaveCount(1);
 	});
+
+	for (const width of [390, 1280]) {
+		test(`Escape hides the tooltip even with another point hovered, and Tab returns to the point, at ${width}px`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			const chart = await openHome(page);
+			await plotted(page).last().focus();
+			for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowLeft');
+			const focused = chart.locator('[data-chart-point]:focus');
+			const date = await focused.getAttribute('data-chart-point');
+			expect(date).toBe(addDays(yesterday(), -3));
+
+			// Another point hovered: the tooltip shows it, and the focused one keeps its description.
+			const box = await chart.locator('svg[aria-describedby]').boundingBox();
+			if (box === null) throw new Error('the chart has no box');
+			await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2);
+			const tooltip = chart.locator('[data-chart-tooltip]');
+			await expect(tooltip).toBeVisible();
+			await expect(tooltip).not.toContainText(date ?? 'missing');
+			await expectDescribed(page);
+
+			await page.keyboard.press('Escape');
+			await expect(tooltip).toHaveCount(0);
+			await expect(focused).toHaveAttribute('data-chart-point', date ?? 'missing');
+			await expectDescribed(page);
+
+			// With the pointer off the plot, leaving by Tab and coming back lands on the same point.
+			await page.mouse.move(0, 0);
+			await page.keyboard.press('Tab');
+			await expect(focused).toHaveCount(0);
+			await page.keyboard.press('Shift+Tab');
+			await expect(focused).toHaveAttribute('data-chart-point', date ?? 'missing');
+			await expect(tooltip).toContainText(date ?? 'missing');
+		});
+	}
+});
+
+test.describe('without JavaScript', () => {
+	test.use({ baseURL: LONG_HISTORY.baseURL, javaScriptEnabled: false });
+
+	for (const width of [390, 1280]) {
+		test(`shows the chart and its table, and no range buttons that could do nothing, at ${width}px`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto('/');
+			const chart = chartOf(page);
+			await expect(chart.locator('svg[aria-describedby]')).toBeVisible();
+			await expect(plotted(page)).toHaveCount(printsSince(30));
+			await expect(chart.getByRole('table').locator('tbody tr')).toHaveCount(printsSince(null));
+			await expect(chart.locator('button')).toHaveCount(3);
+			for (const button of await chart.locator('button').all()) await expect(button).toBeHidden();
+		});
+	}
 });

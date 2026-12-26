@@ -2,26 +2,15 @@ import path from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { isNoticePublished } from '@/lib/index/methodology';
-import { RELEASES } from '@/lib/index/releases';
 import { cloneCommand, contactEmail, footerLinks, site } from '@/lib/site';
-
-/**
- * The methodology title follows the notice gate in docs/methodology.md: the versioned heading
- * until a standing release's notice is public, then the versionless one.
- */
-function methodologyHeading(now: Date): RegExp {
-	const noticeStanding = RELEASES.some(
-		(release) => !release.withdrawn && isNoticePublished(release, now),
-	);
-	return noticeStanding
-		? /^Airport Disruption Index — methodology$/
-		: /^Airport Disruption Index — methodology v\d+\.\d+\.\d+$/;
-}
 
 const PAGES = [
 	{ path: '/', name: 'home', heading: site.name },
-	{ path: '/methodology', name: 'methodology', heading: methodologyHeading(new Date()) },
+	{
+		path: '/methodology',
+		name: 'methodology',
+		heading: 'Airport Disruption Index — methodology',
+	},
 	{ path: '/docs/api', name: 'api', heading: 'API' },
 	{ path: '/sources', name: 'sources', heading: 'Sources' },
 	{ path: '/status', name: 'status', heading: 'Status' },

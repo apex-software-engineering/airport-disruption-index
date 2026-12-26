@@ -129,7 +129,7 @@ the notice (incidents entry, versioned rules, banner, `upcoming`, indicative ser
 and its dated text states it. If the deploy slips past the instant, move `noticePublishedAt` to the
 next 00:00Z first; the docs test fails until the dated text moves with it. The notice markers in
 `docs/` stay until the postponement deadline has passed (a withdrawal brings back the
-`before-notice` passages), and a later cleanup PR removes them.
+`before-notice` passages), and a later cleanup PR removes them, as it has for v2.0.0.
 
 **Notice readback.** After a methodology notice deploys, run the notice-readback workflow
 (`.github/workflows/notice-readback.yml`) by hand (its 15-minute schedule ran until step 2 removed

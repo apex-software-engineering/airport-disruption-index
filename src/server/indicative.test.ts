@@ -7,12 +7,15 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as settleRoute } from '@/app/api/cron/settle/route';
 import { GET as indicativeDayRoute } from '@/app/api/v1/indicative/days/[date]/route';
 import { GET as indicativeHistoryRoute } from '@/app/api/v1/indicative/history/route';
 import { GET as indicativeRoundRoute } from '@/app/api/v1/indicative/days/[date]/rounds/[id]/route';
+import { IndicativeIncomplete } from '@/components/indicative-incomplete';
 import { INDICATIVE_SERIES } from '@/lib/index/indicative';
 import { reproduceIndicative } from '@/lib/reproduce';
 import { proxy } from '@/proxy';
@@ -30,7 +33,7 @@ import {
 	readIndicativePrints,
 } from './indicative-archive';
 import { FileStore } from './storage';
-import { indicativeDayView } from './views';
+import { indicativeDayView, indicativeHistoryView } from './views';
 
 // The series is published: v2's notice has shipped (the unpublished state has its own suite).
 vi.mock('@/lib/index/releases', async (importOriginal) => {
@@ -368,6 +371,23 @@ describe('stored indicative objects that are not their day’s print (#34, item 
 			days: [expect.objectContaining({ date: DAY })],
 			misfiled: { problem: 'misfiled_indicative', objects: [KEY_21] },
 		});
+	});
+
+	it('says a stray object was not served without calling its day missing (#40)', async () => {
+		await collectAround();
+		await freezeIndicativeDay(store, DAY, AFTER_FREEZE);
+		const stray = `indicative/9.9.9/${DAY}.json`;
+		await store.write(stray, GARBAGE, 'application/json', { kind: 'if-absent' });
+		const history = await indicativeHistoryView(store, DAY, DAY);
+		expect(history.days.map((day) => day.date)).toEqual([DAY]);
+		expect(history.misfiled?.objects).toEqual([stray]);
+		const line = renderToStaticMarkup(
+			createElement(IndicativeIncomplete, { misfiled: history.misfiled }),
+		).replace(/<[^>]*>/g, '');
+		// The day has another print and is shown, so the line must not say otherwise.
+		expect(line).toContain(
+			'One stored indicative object could not be served as its day’s print. A day with no other print is not shown.',
+		);
 	});
 
 	it('reports a listed key that cannot be read, never drops it silently (Sol #38 r1, finding 5)', async () => {

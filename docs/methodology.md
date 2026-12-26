@@ -6,19 +6,11 @@
 > description is in [methodology-v1.md](methodology-v1.md). On the site's
 > [methodology page](https://airports.apexsofteng.com/methodology) the primary description follows
 > the version in effect (v1.0.0 until 2027-01-01T00:00Z, v2.0.0 from then, with v1.0.0's in an
-> annex), while both versions' settlement rules are shown from the notice on.
+> annex), while both versions' settlement rules are always shown.
 
 <!-- /repo -->
-<!-- before-notice 2.0.0 -->
-
-# Airport Disruption Index — methodology v1.0.0
-
-<!-- /before-notice -->
-<!-- notice 2.0.0 -->
 
 # Airport Disruption Index — methodology
-
-<!-- /notice -->
 
 <!-- before-effect 2.0.0 -->
 
@@ -40,7 +32,7 @@ can be recomputed by anyone from archived, hashed source data.
 The machine-readable parameters, with their hash, are served at `GET /api/v1/methodology`. They are
 generated from `src/lib/index/methodology.ts`, the same constant the calculation code reads.
 
-<!-- upcoming 2.0.0 -->
+<!-- before-effect 2.0.0 -->
 
 **Versions.** v1.0.0 governs the UTC days from 2026-11-17, through 2026-12-31 if v2.0.0 takes effect
 as scheduled. v2.0.0, announced on the [incident log](#incident-log), is scheduled to govern the US
@@ -62,7 +54,7 @@ each version's rules, and `/api/v1/days/{date}` states the version of every day.
 - **v1.0.0, UTC days 2026-11-17 to 2026-12-31.** As published. Parameter hash
   `e9ef6e94b84699bffefa850b78138355bb427563f6ae42a28567e0ec4303c363`.
 
-<!-- /upcoming -->
+<!-- /before-effect -->
 <!-- effect 2.0.0 -->
 
 **Versions.** v2.0.0 governs the US Eastern (America/New_York) days from 2027-01-01; v1.0.0 governed
@@ -299,8 +291,6 @@ may issue one, and until when, is under [Settlement rules](#settlement-rules).
 
 ## Settlement rules
 
-<!-- notice 2.0.0 -->
-
 A day is governed by the rules of the methodology version that owns it (`/api/v1/days/{date}` states
 the version).
 
@@ -395,7 +385,6 @@ prohibition: no v1 day is reprinted under v2.
 
 ### Settlement rules, v1.0.0 (UTC days 2026-11-17 to 2026-12-31)
 
-<!-- /notice -->
 <!-- effect 2.0.0 -->
 
 Where these rules refer to the description of the index ("described above"), that is v1.0.0's
@@ -586,8 +575,6 @@ that day and compares; a `suspended` mixed-methodology day reproduces like any o
 (unreachable, not found, or published under a methodology version or feed adapter this checkout does
 not include; check out a later commit, or the tag for that version, e.g. `git checkout v1.0.0`).
 
-<!-- notice 2.0.0 -->
-
 An indicative ET day, once its series is published, is proved both ways against the v1 attestations
 (with the `attestations` branch checked out as in [Attestations](#attestations)):
 `npm run reproduce -- --indicative <date> --dir attestations`. It rebuilds the frozen print from its
@@ -632,15 +619,12 @@ dispatch the Attest workflow with date `2026-12-31` before 2027-01-01T17:00Z. If
 missing then, or misses its cutoff, every attest run fails on 2026-12-31 until it leaves the 7-day
 window (the runs of 2027-01-01 to 2027-01-07), and nothing is rewritten to make them pass. What the
 pin attests is the operator's own gap receipts, fixed by a Bitcoin block before 2027-01-02T05:00Z.
-The pin's name and window follow the cutover: if it is postponed, they move with it.
 
 An indicative day is due 2 hours after its freeze time. A day that froze before its release's notice
 instant is due 12 hours after that instant instead: the settle runs look back only a few days, so
 the operator backfills the earlier ones right after the instant, with
 `npm run indicative -- --from <first indicative day>` (it refuses production before the instant),
-within those 12 hours. A later or postponed notice moves the allowance with its instant.
-
-<!-- /notice -->
+within those 12 hours.
 
 ### Attestations
 
@@ -776,20 +760,6 @@ repo. Each methodology version is tagged at the commit that released it (`v1.0.0
 
 ## Versioning
 
-<!-- before-notice 2.0.0 -->
-
-Any change to a parameter, to the panel, or to how events become airport-minutes is a new
-methodology version with a new parameter hash. A version takes effect at a UTC day boundary only
-(see [Settlement rules](#settlement-rules), rule 4). Every released version stays in the code with
-the day it takes effect, so older days keep settling, validating and reproducing under their own
-parameters. A source-adapter fix is not a methodology version (see
-[Changes to the source or the methodology](#changes-to-the-source-or-the-methodology)). A change
-that can move the value without any change in disruption (for example a different panel) is a
-**level break**. History is never rescaled or chain-linked, and a print always carries the version
-it was computed under.
-<!-- /before-notice -->
-<!-- notice 2.0.0 -->
-
 Any change to a parameter, to the panel, or to how events become airport-minutes is a new
 methodology version with a new parameter hash. A version takes effect only at a day boundary: 00:00Z
 under v1.0.0 rule 4, 00:00 America/New_York under v2.0.0 rule 4 (see
@@ -800,7 +770,6 @@ source-adapter fix is not a methodology version (see
 that can move the value without any change in disruption (for example a different panel) is a
 **level break**. History is never rescaled or chain-linked, and a print always carries the version
 it was computed under.
-<!-- /notice -->
 
 ## Operations
 
@@ -817,9 +786,6 @@ These notes bind whoever deploys the index.
   rollback target must carry that notice: the incidents entry, the version-scoped rules, the
   `upcoming` block and the indicative series. A deployment from before it would withdraw the notice
   from the site without a withdrawal entry.
-
-<!-- notice 2.0.0 -->
-
 - **Deploy a cutover before it takes effect, and never late.** The registry change that activates a
   cutover (cutover step 2: v2.0.0's `announcedAt` and v1.0.0's `effectiveUntil`) must be live in
   production, with its deployment (commit and time) recorded on the release's incident log entry,
@@ -839,9 +805,6 @@ These notes bind whoever deploys the index.
   record announced may be earlier than the registry's, so the new notice is a process rule it does
   not check. A withdrawal keeps N and B, restores v1.0.0's open end (`effectiveUntil` back to null)
   and stops new indicative prints; the ones already published stay.
-
-<!-- /notice -->
-
 - **Never remove a release or an adapter.** Every entry in `src/lib/index/releases.ts` and
   `src/lib/index/adapters.ts` stays for as long as any receipt or print cites it. An adapter
   revision is frozen once any production receipt records it: a later fix is a new revision. Preview
