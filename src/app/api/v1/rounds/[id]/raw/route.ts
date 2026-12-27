@@ -1,5 +1,6 @@
 import { parseRoundId } from '@/lib/index/time';
 import { readRaw, readReceipt, UnrecognizedReceipt } from '@/server/archive';
+import { withPublicApiAnalytics } from '@/server/analytics';
 import { json, problem, untrustedBytes } from '@/server/http';
 import { storeFromEnv } from '@/server/storage';
 import { roundCache } from '@/server/views';
@@ -7,7 +8,7 @@ import { roundCache } from '@/server/views';
 export const dynamic = 'force-dynamic';
 
 /** The response body exactly as received; its sha256 is the receipt's rawSha256. */
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+async function getRaw(_request: Request, context: { params: Promise<{ id: string }> }) {
 	const { id } = await context.params;
 	if (parseRoundId(id) === null) return problem(400, `invalid round id ${id}`);
 	const store = storeFromEnv();
@@ -22,6 +23,8 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 	const contentType = receipt.httpStatus === 200 ? 'application/xml' : 'application/octet-stream';
 	return untrustedBytes(raw, contentType, roundCache(receipt));
 }
+
+export const GET = withPublicApiAnalytics('/api/v1/rounds/{id}/raw', getRaw);
 
 /** A receipt this deployment cannot validate is a 422, not a crash; anything else still throws. */
 function unrecognized(error: unknown): 'unrecognized' {

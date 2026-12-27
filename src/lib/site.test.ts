@@ -24,17 +24,35 @@ describe('site', () => {
 		expect(doc('terms')).toContain(`"${site.dataAttribution}"`);
 	});
 
-	it.each(['terms', 'disclaimer', 'independence'])(
+	it.each(['terms', 'disclaimer', 'independence', 'privacy'])(
 		'quotes the site contact address in docs/%s.md',
 		(name) => {
 			expect(doc(name)).toContain(`[${contactEmail}](mailto:${contactEmail})`);
 		},
 	);
 
-	it.each(['terms', 'disclaimer', 'independence', 'methodology', 'methodology-v1'])(
+	it.each(['terms', 'disclaimer', 'independence', 'privacy', 'methodology', 'methodology-v1'])(
 		'leaves no draft marker in docs/%s.md',
 		(name) => {
 			expect(doc(name)).not.toMatch(/TODO|PROVISIONAL|TBD/);
 		},
 	);
+
+	it('documents the PostHog variable names without values', () => {
+		const example = readFileSync('.env.example', 'utf8');
+		expect(example).toContain('NEXT_PUBLIC_POSTHOG_KEY=');
+		expect(example).toContain('NEXT_PUBLIC_POSTHOG_HOST=');
+		expect(example).not.toMatch(/phc_/);
+		expect(readFileSync('README.md', 'utf8')).toContain('NEXT_PUBLIC_POSTHOG_KEY');
+		expect(readFileSync('README.md', 'utf8')).toContain('NEXT_PUBLIC_POSTHOG_HOST');
+	});
+
+	it('describes anonymous PostHog analytics on the privacy page', () => {
+		const privacy = doc('privacy');
+		expect(privacy).toContain('anonymous identifier');
+		expect(privacy).toContain('PostHog');
+		expect(privacy).toContain('identify');
+		expect(privacy).toContain('Google Search Console');
+		expect(privacy).toContain('do not use Google Analytics');
+	});
 });

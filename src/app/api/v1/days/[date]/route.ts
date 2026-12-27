@@ -1,5 +1,6 @@
 import { settlementReleaseOrNull } from '@/lib/index/methodology';
 import { parseUtcDate } from '@/lib/index/time';
+import { withPublicApiAnalytics } from '@/server/analytics';
 import { CACHE, json, problem } from '@/server/http';
 import { storeFromEnv } from '@/server/storage';
 import { dayView } from '@/server/views';
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic';
  * `?parameterHash=`; when the release that owns the day has another hash, the response is a
  * machine-readable `parameter_hash_mismatch` 404 naming both and the owning release, and no print.
  */
-export async function GET(request: Request, context: { params: Promise<{ date: string }> }) {
+async function getDay(request: Request, context: { params: Promise<{ date: string }> }) {
 	const { date } = await context.params;
 	if (parseUtcDate(date) === null) return problem(400, `invalid date ${date}`);
 	const release = settlementReleaseOrNull(date);
@@ -40,3 +41,5 @@ export async function GET(request: Request, context: { params: Promise<{ date: s
 	// Short-lived even when settled: a correction can replace the latest revision at any time.
 	return json(view, CACHE.live, view.status === 'settled' ? 200 : 404);
 }
+
+export const GET = withPublicApiAnalytics('/api/v1/days/{date}', getDay);

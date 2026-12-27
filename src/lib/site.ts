@@ -15,6 +15,7 @@ export const site = {
 /** The footer links, in order, after the attribution. */
 export const footerLinks = [
 	{ href: '/terms', label: 'Terms' },
+	{ href: '/privacy', label: 'Privacy' },
 	{ href: '/disclaimer', label: 'Disclaimer' },
 	{ href: '/independence', label: 'Independence' },
 	{ href: '/incidents', label: 'Incidents' },

@@ -1,5 +1,6 @@
 import { FIRST_INDICATIVE_DAY } from '@/lib/index/indicative';
 import { addDays, dayStartMs, parseUtcDate, utcDateOf } from '@/lib/index/time';
+import { withPublicApiAnalytics } from '@/server/analytics';
 import { CACHE, json, problem } from '@/server/http';
 import { storeFromEnv } from '@/server/storage';
 import { indicativeHistoryView } from '@/server/views';
@@ -10,7 +11,7 @@ const DEFAULT_DAYS = 30;
 const MAX_DAYS = 366;
 
 /** Frozen indicative ET days in [from, to]. Defaults to the 30 days ending yesterday (UTC). */
-export async function GET(request: Request) {
+async function getIndicativeHistory(request: Request) {
 	const params = new URL(request.url).searchParams;
 	const to = params.get('to') ?? addDays(utcDateOf(new Date()), -1);
 	if (parseUtcDate(to) === null) return problem(400, `invalid to ${to}`);
@@ -20,6 +21,8 @@ export async function GET(request: Request) {
 	if (days < 1 || days > MAX_DAYS) return problem(400, `range must be 1 to ${MAX_DAYS} days`);
 	return json(await indicativeHistoryView(storeFromEnv(), from, to), CACHE.live);
 }
+
+export const GET = withPublicApiAnalytics('/api/v1/indicative/history', getIndicativeHistory);
 
 function laterOf(a: string, b: string): string {
 	return a > b ? a : b;
