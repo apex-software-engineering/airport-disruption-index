@@ -34,9 +34,10 @@ We send:
 - clicks that show interest in the public API, and views or clicks of the contact page or the
   published contact address (the address itself is not sent);
 - a sample of successful requests to the public `/api/v1/` endpoints, sent from the server. Those
-  server events use an anonymous identifier, carry no IP address, and are limited so routine API
-  traffic does not flood the analytics quota. Cron jobs that collect and settle the index are not
-  recorded as visitor events.
+  server events keep a browser anonymous identifier when the request sends one; otherwise they share
+  one aggregate identifier for API clients. They carry no IP address, and they are limited so
+  routine API traffic does not flood the analytics quota. Cron jobs that collect and settle the
+  index are not recorded as visitor events.
 
 Autocapture, session recording, surveys and heatmaps are turned off. We do not use Google Analytics
 or any other visitor-analytics service. Google Search Console, if used for search indexing, is

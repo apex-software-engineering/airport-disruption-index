@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POSTHOG_HOST_VAR, POSTHOG_KEY_VAR } from '@/lib/analytics';
 
 import {
+	ANONYMOUS_API_DISTINCT_ID,
 	API_MAX_EVENTS_PER_MINUTE,
 	resetApiAnalyticsForTests,
 	schedulePublicApiUse,
@@ -82,6 +83,38 @@ describe('schedulePublicApiUse', () => {
 		const payload = JSON.stringify(capture.mock.calls[0]?.[0]);
 		expect(payload).not.toMatch(/@/);
 		expect(payload).not.toContain('$ip');
+	});
+
+	it('reuses one aggregate id when no browser distinct id is sent', async () => {
+		vi.stubEnv(POSTHOG_KEY_VAR, 'phc_test');
+		vi.stubEnv(POSTHOG_HOST_VAR, 'https://example.invalid');
+		vi.spyOn(Math, 'random').mockReturnValue(0);
+		const capture = vi.fn().mockResolvedValue(undefined);
+		setApiAnalyticsCaptureForTests(capture);
+		schedulePublicApiUse(new Request('http://test/api/v1/current'), '/api/v1/current', 200);
+		schedulePublicApiUse(new Request('http://test/api/v1/history'), '/api/v1/history', 200);
+		await vi.waitFor(() => expect(capture).toHaveBeenCalledTimes(2));
+		expect(capture.mock.calls.map((call) => call[0]?.distinctId)).toEqual([
+			ANONYMOUS_API_DISTINCT_ID,
+			ANONYMOUS_API_DISTINCT_ID,
+		]);
+	});
+
+	it('keeps a provided browser distinct id', async () => {
+		vi.stubEnv(POSTHOG_KEY_VAR, 'phc_test');
+		vi.stubEnv(POSTHOG_HOST_VAR, 'https://example.invalid');
+		vi.spyOn(Math, 'random').mockReturnValue(0);
+		const capture = vi.fn().mockResolvedValue(undefined);
+		setApiAnalyticsCaptureForTests(capture);
+		schedulePublicApiUse(
+			new Request('http://test/api/v1/current', {
+				headers: { 'x-posthog-distinct-id': 'browser-anon-9' },
+			}),
+			'/api/v1/current',
+			200,
+		);
+		await vi.waitFor(() => expect(capture).toHaveBeenCalledOnce());
+		expect(capture.mock.calls[0]?.[0]?.distinctId).toBe('browser-anon-9');
 	});
 
 	it('still returns the handler response when capture throws', async () => {

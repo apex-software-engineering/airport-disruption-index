@@ -8,6 +8,9 @@ import { ANALYTICS_APP, analyticsConfig, type AnalyticsConfig } from '@/lib/anal
 export const API_SAMPLE_RATE = 0.1;
 export const API_MAX_EVENTS_PER_MINUTE = 20;
 
+/** One personless id for API reads that send no browser distinct id, so unique-user counts stay honest. */
+export const ANONYMOUS_API_DISTINCT_ID = 'airport-disruption-index:anonymous-api';
+
 type CaptureFn = (event: {
 	distinctId: string;
 	event: string;
@@ -83,7 +86,7 @@ export function withPublicApiAnalytics<Args extends unknown[]>(
 function anonymousId(request: Request): string {
 	const header = request.headers.get('x-posthog-distinct-id')?.trim() ?? '';
 	if (header !== '' && header.length <= 200 && !header.includes('@')) return header;
-	return crypto.randomUUID();
+	return ANONYMOUS_API_DISTINCT_ID;
 }
 
 async function captureApiUse(
