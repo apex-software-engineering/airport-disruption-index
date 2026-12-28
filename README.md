@@ -109,15 +109,12 @@ npm run lint && npm run format:check && npm run type-check && npm test && npm ru
 
 ### Analytics (optional)
 
-Visitor analytics uses PostHog. Both variables must be set or analytics stays off and the site still
-works. Names only; do not commit values. See [`.env.example`](.env.example) and the
-[privacy note](docs/privacy.md).
+PostHog analytics is off unless both variables are set when the site is built. The names are in
+[`.env.example`](.env.example); do not commit values. The [privacy note](docs/privacy.md) lists what
+is sent, and `src/lib/analytics.ts` enforces it. Change both together.
 
-- `NEXT_PUBLIC_POSTHOG_KEY` — the public PostHog project key
-- `NEXT_PUBLIC_POSTHOG_HOST` — the PostHog ingestion host (US cloud is `https://us.i.posthog.com`)
-
-Every event carries `app=airport-disruption-index`. Autocapture, session recording, surveys and
-heatmaps are off.
+- `NEXT_PUBLIC_POSTHOG_KEY`: the public PostHog project key
+- `NEXT_PUBLIC_POSTHOG_HOST`: the PostHog ingestion host (US cloud is `https://us.i.posthog.com`)
 
 Deploys go to Vercel (`lexabus-projects/airport-disruption-index`) through the Vercel CLI until the
 Vercel GitHub app is installed. Build locally from a clean checkout so the API can report the

@@ -19,7 +19,7 @@ export const routeGet: Get = async (url) => {
 	const indicative = /^\/api\/v1\/indicative\/days\/([^/]+)$/.exec(pathname);
 	if (indicative?.[1] !== undefined)
 		return getIndicativeDay(request, { params: Promise.resolve({ date: indicative[1] }) });
-	if (pathname === '/api/v1/current') return getCurrent(request);
+	if (pathname === '/api/v1/current') return getCurrent();
 	if (pathname === '/api/v1/history') return getHistory(request);
 	const day = /^\/api\/v1\/days\/([^/]+)$/.exec(pathname);
 	if (day?.[1] !== undefined) return getDay(request, { params: Promise.resolve({ date: day[1] }) });

@@ -1,55 +1,52 @@
 # Privacy
 
 This note describes what the Airport Disruption Index website at https://airports.apexsofteng.com
-and its public API collect about visitors. The index is operated by Apex Software Engineering LLC
+and its public API record about visits. The index is operated by Apex Software Engineering LLC
 ("we").
 
-Effective date: 2026-12-27.
+Effective date: 2026-12-28.
 
-## What we do not collect
+## No accounts
 
-The site has no accounts, no sign-up form and no paid features. We do not ask for a name, email
-address or other personal details to use the site or the API. Event properties we send do not
-include names, emails, account or device identifiers, precise location, free text you type, or
-search text. We do not call PostHog `identify`, and we do not create person profiles for anonymous
-visitors.
+The site has no accounts, no forms and no paid features. We do not ask for your name, email address
+or any other personal details.
 
 ## Visitor analytics
 
-When the operator has configured analytics, the site sends a small set of events to PostHog on
-PostHog's US cloud. Analytics stays off, and the site and API keep working, when the PostHog project
-key or host is not set.
+We count visits with PostHog, a service that stores the events on servers in the United States. When
+analytics is switched off, none of this is sent or stored.
 
-PostHog's default browser persistence stores an anonymous identifier in this browser (local storage
-and a cookie) so repeat visits from the same browser can be counted. That identifier is not tied to
-a name or an account.
+From the website we send:
 
-We send:
+- each page you open on this site, without anything after a `?` or `#` in its address;
+- the domain of the site that linked you here, but not the page or what you searched for;
+- the campaign tags in the link you followed (`utm_source`, `utm_medium`, `utm_campaign`,
+  `utm_content`, `utm_term`), if it has any;
+- the first time this browser opens the index chart, the methodology or the API documentation;
+- clicks on links to the API and on our contact email address.
 
-- a page view for each page you open, including the page path;
-- visitor source: the referring page with its query string removed, and standard campaign tags
-  (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`) when they are present;
-- the first use of the main feature in this browser (the index chart, the methodology, or the API
-  documentation);
-- clicks that show interest in the public API, and views or clicks of the contact page or the
-  published contact address (the address itself is not sent);
-- a sample of successful requests to the public `/api/v1/` endpoints, sent from the server. Those
-  server events keep a browser anonymous identifier when the request sends one; otherwise they share
-  one aggregate identifier for API clients. They carry no IP address, and they are limited so
-  routine API traffic does not flood the analytics quota. Cron jobs that collect and settle the
-  index are not recorded as visitor events.
+Each event also carries the time, a random visitor ID and a random session ID. We do not connect
+these IDs to a name or build a profile of you. We do not record your screen, what you type, or your
+other clicks.
 
-Autocapture, session recording, surveys and heatmaps are turned off. We do not use Google Analytics
-or any other visitor-analytics service. Google Search Console, if used for search indexing, is
-unchanged and does not add a tracking script to the pages.
+PostHog's script keeps the visitor ID in a cookie and in this browser's storage so that a repeat
+visit is not counted as a new visitor. It also keeps the address of the page you arrived on and the
+page that linked you there, but only in your browser: we send only what is listed above. Clearing
+this site's data in your browser deletes all of it. If you block site data, the site still works.
 
-PostHog receives each analytics request as a network request, which includes an IP address, as any
-web request does. We do not put IP addresses in the event properties we set.
+From the public API we record a small sample of successful requests: only which endpoint was called
+and when. Every caller shares one ID, so these events say nothing about who called.
+
+Your browser connects to PostHog directly, so PostHog's servers see your IP address and browser
+version, as any website does. Our events tell PostHog to record a blank address (`0.0.0.0`) in place
+of yours and not to look up your location. API events come from our server, not from you.
+
+We use no other visitor analytics service.
 
 ## Hosting logs
 
-The site and API run on Vercel. Like any host, Vercel may keep request logs needed to operate the
-service. That is separate from the analytics events above.
+The site and API run on Vercel, which may keep request logs, including IP addresses, to operate the
+service. Those logs are separate from the analytics above.
 
 ## Contact
 

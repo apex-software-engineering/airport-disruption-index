@@ -1,132 +1,92 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { POSTHOG_HOST_VAR, POSTHOG_KEY_VAR } from '@/lib/analytics';
+import { API_MAX_EVENTS_PER_HOUR, API_SAMPLE_RATE, withPublicApiAnalytics } from './analytics';
 
-import {
-	ANONYMOUS_API_DISTINCT_ID,
-	API_MAX_EVENTS_PER_MINUTE,
-	resetApiAnalyticsForTests,
-	schedulePublicApiUse,
-	setApiAnalyticsCaptureForTests,
-	shouldSampleApiUse,
-	withPublicApiAnalytics,
-} from './analytics';
+const { after } = vi.hoisted(() => ({ after: vi.fn<(send: () => Promise<void>) => void>() }));
+vi.mock('next/server', () => ({ after }));
+
+const posthog = vi.fn<typeof fetch>();
+const GET = withPublicApiAnalytics('/api/v1/days/{date}', () => new Response('{}'));
+let hours = 0;
+
+beforeEach(() => {
+	vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'phc_test');
+	vi.stubEnv('NEXT_PUBLIC_POSTHOG_HOST', 'https://posthog.test');
+	vi.stubGlobal('fetch', posthog.mockResolvedValue(new Response()));
+	vi.spyOn(Math, 'random').mockReturnValue(0);
+	// Each test starts in an hour of its own, with the whole hourly allowance.
+	vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 0, 1, ++hours) });
+});
 
 afterEach(() => {
-	resetApiAnalyticsForTests();
+	vi.useRealTimers();
 	vi.unstubAllEnvs();
+	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
+	after.mockReset();
+	posthog.mockReset();
 });
 
-describe('shouldSampleApiUse', () => {
-	it('records only successful responses, and only a sample of those', () => {
-		expect(shouldSampleApiUse(404, () => 0)).toBe(false);
-		expect(shouldSampleApiUse(200, () => 0.99)).toBe(false);
-		expect(shouldSampleApiUse(200, () => 0)).toBe(true);
+describe('withPublicApiAnalytics', () => {
+	it('sends nothing without a key', async () => {
+		vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', undefined);
+		await GET();
+		expect(after).not.toHaveBeenCalled();
 	});
 
-	it('stops once the per-minute cap is reached', () => {
-		const now = 1_000_000;
-		for (let i = 0; i < API_MAX_EVENTS_PER_MINUTE; i += 1) {
-			expect(shouldSampleApiUse(200, () => 0, now)).toBe(true);
-		}
-		expect(shouldSampleApiUse(200, () => 0, now)).toBe(false);
-		expect(shouldSampleApiUse(200, () => 0, now + 60_000)).toBe(true);
-	});
-});
-
-describe('schedulePublicApiUse', () => {
-	it('sends nothing when PostHog is not configured', async () => {
-		const capture = vi.fn();
-		setApiAnalyticsCaptureForTests(capture);
-		schedulePublicApiUse(new Request('http://test/api/v1/current'), '/api/v1/current', 200);
-		await Promise.resolve();
-		expect(capture).not.toHaveBeenCalled();
-	});
-
-	it('never records cron paths', async () => {
-		vi.stubEnv(POSTHOG_KEY_VAR, 'phc_test');
-		vi.stubEnv(POSTHOG_HOST_VAR, 'https://example.invalid');
-		vi.spyOn(Math, 'random').mockReturnValue(0);
-		const capture = vi.fn();
-		setApiAnalyticsCaptureForTests(capture);
-		schedulePublicApiUse(new Request('http://test/api/cron/collect'), '/api/cron/collect', 200);
-		await Promise.resolve();
-		expect(capture).not.toHaveBeenCalled();
-	});
-
-	it('sends a sampled api_request with the app tag and no personal data', async () => {
-		vi.stubEnv(POSTHOG_KEY_VAR, 'phc_test');
-		vi.stubEnv(POSTHOG_HOST_VAR, 'https://example.invalid');
-		vi.spyOn(Math, 'random').mockReturnValue(0);
-		const capture = vi.fn().mockResolvedValue(undefined);
-		setApiAnalyticsCaptureForTests(capture);
-		const GET = withPublicApiAnalytics('/api/v1/current', async () => new Response('{}'));
-		const response = await GET(
-			new Request('http://test/api/v1/current', {
-				headers: { 'x-posthog-distinct-id': 'anon-123' },
-			}),
-		);
-		expect(response.status).toBe(200);
-		await vi.waitFor(() => expect(capture).toHaveBeenCalledOnce());
-		expect(capture.mock.calls[0]?.[0]).toMatchObject({
-			distinctId: 'anon-123',
+	it('sends only the endpoint, under one shared ID, after the response', async () => {
+		await GET();
+		expect(posthog).not.toHaveBeenCalled();
+		await after.mock.calls[0]?.[0]();
+		expect(posthog).toHaveBeenCalledOnce();
+		const [url, init] = posthog.mock.calls[0] ?? [];
+		expect(String(url)).toBe('https://posthog.test/i/v0/e/');
+		expect(JSON.parse(String(init?.body))).toEqual({
+			api_key: 'phc_test',
 			event: 'api_request',
+			distinct_id: 'airport-disruption-index:api',
 			properties: {
 				app: 'airport-disruption-index',
-				endpoint: '/api/v1/current',
-				status: 200,
+				endpoint: '/api/v1/days/{date}',
 				$process_person_profile: false,
+				$ip: '0.0.0.0',
 				$geoip_disable: true,
 			},
 		});
-		const payload = JSON.stringify(capture.mock.calls[0]?.[0]);
-		expect(payload).not.toMatch(/@/);
-		expect(payload).not.toContain('$ip');
 	});
 
-	it('reuses one aggregate id when no browser distinct id is sent', async () => {
-		vi.stubEnv(POSTHOG_KEY_VAR, 'phc_test');
-		vi.stubEnv(POSTHOG_HOST_VAR, 'https://example.invalid');
-		vi.spyOn(Math, 'random').mockReturnValue(0);
-		const capture = vi.fn().mockResolvedValue(undefined);
-		setApiAnalyticsCaptureForTests(capture);
-		schedulePublicApiUse(new Request('http://test/api/v1/current'), '/api/v1/current', 200);
-		schedulePublicApiUse(new Request('http://test/api/v1/history'), '/api/v1/history', 200);
-		await vi.waitFor(() => expect(capture).toHaveBeenCalledTimes(2));
-		expect(capture.mock.calls.map((call) => call[0]?.distinctId)).toEqual([
-			ANONYMOUS_API_DISTINCT_ID,
-			ANONYMOUS_API_DISTINCT_ID,
-		]);
+	it('hands after() a promise that settles only when the event is sent', async () => {
+		const sent = Promise.withResolvers<Response>();
+		posthog.mockReturnValue(sent.promise);
+		await GET();
+		let settled = false;
+		const sending = Promise.resolve(after.mock.calls[0]?.[0]()).then(() => (settled = true));
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(settled).toBe(false);
+		sent.resolve(new Response());
+		await sending;
 	});
 
-	it('keeps a provided browser distinct id', async () => {
-		vi.stubEnv(POSTHOG_KEY_VAR, 'phc_test');
-		vi.stubEnv(POSTHOG_HOST_VAR, 'https://example.invalid');
-		vi.spyOn(Math, 'random').mockReturnValue(0);
-		const capture = vi.fn().mockResolvedValue(undefined);
-		setApiAnalyticsCaptureForTests(capture);
-		schedulePublicApiUse(
-			new Request('http://test/api/v1/current', {
-				headers: { 'x-posthog-distinct-id': 'browser-anon-9' },
-			}),
-			'/api/v1/current',
-			200,
-		);
-		await vi.waitFor(() => expect(capture).toHaveBeenCalledOnce());
-		expect(capture.mock.calls[0]?.[0]?.distinctId).toBe('browser-anon-9');
-	});
-
-	it('still returns the handler response when capture throws', async () => {
-		vi.stubEnv(POSTHOG_KEY_VAR, 'phc_test');
-		vi.stubEnv(POSTHOG_HOST_VAR, 'https://example.invalid');
-		vi.spyOn(Math, 'random').mockReturnValue(0);
-		setApiAnalyticsCaptureForTests(async () => {
-			throw new Error('posthog down');
+	it('swallows a failing PostHog and a missing request scope', async () => {
+		posthog.mockRejectedValue(new Error('down'));
+		await GET();
+		await expect(after.mock.calls[0]?.[0]()).resolves.toBeUndefined();
+		after.mockImplementation(() => {
+			throw new Error('outside a request scope');
 		});
-		const GET = withPublicApiAnalytics('/api/v1/methodology', async () => new Response('ok'));
-		await expect(GET(new Request('http://test/api/v1/methodology'))).resolves.toMatchObject({
-			status: 200,
-		});
+		expect((await GET()).status).toBe(200);
+	});
+
+	it('records successful responses only, sampled and capped per hour', async () => {
+		await withPublicApiAnalytics('/x', () => new Response(null, { status: 404 }))();
+		vi.mocked(Math.random).mockReturnValue(API_SAMPLE_RATE);
+		await GET();
+		expect(after).not.toHaveBeenCalled();
+		vi.mocked(Math.random).mockReturnValue(0);
+		for (let i = 0; i < API_MAX_EVENTS_PER_HOUR + 3; i++) await GET();
+		expect(after).toHaveBeenCalledTimes(API_MAX_EVENTS_PER_HOUR);
+		vi.setSystemTime(Date.now() + 3_600_000);
+		await GET();
+		expect(after).toHaveBeenCalledTimes(API_MAX_EVENTS_PER_HOUR + 1);
 	});
 });

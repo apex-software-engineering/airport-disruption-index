@@ -5,7 +5,7 @@ public API under `/api/v1/`, and the index values, prints and receipts they publ
 operated by Apex Software Engineering LLC ("we"). By using the site or the API you accept these
 terms.
 
-Effective date: 2026-12-27.
+Effective date: 2026-11-22.
 
 ## The service
 
@@ -46,12 +46,6 @@ wrong, late or unavailable; the methodology says how such rounds are recorded. R
 To the fullest extent the law allows, Apex Software Engineering LLC and its members, employees and
 contractors are not liable for any loss or damage arising from use of, or inability to use, the
 site, the API or the index, including trading or other financial losses.
-
-## Privacy and analytics
-
-What the site records about visits, including optional PostHog analytics, is described in the
-[privacy note](privacy.md). Analytics stays off unless the operator configures it. The site has no
-accounts.
 
 ## Independence
 

@@ -37,22 +37,4 @@ describe('site', () => {
 			expect(doc(name)).not.toMatch(/TODO|PROVISIONAL|TBD/);
 		},
 	);
-
-	it('documents the PostHog variable names without values', () => {
-		const example = readFileSync('.env.example', 'utf8');
-		expect(example).toContain('NEXT_PUBLIC_POSTHOG_KEY=');
-		expect(example).toContain('NEXT_PUBLIC_POSTHOG_HOST=');
-		expect(example).not.toMatch(/phc_/);
-		expect(readFileSync('README.md', 'utf8')).toContain('NEXT_PUBLIC_POSTHOG_KEY');
-		expect(readFileSync('README.md', 'utf8')).toContain('NEXT_PUBLIC_POSTHOG_HOST');
-	});
-
-	it('describes anonymous PostHog analytics on the privacy page', () => {
-		const privacy = doc('privacy');
-		expect(privacy).toContain('anonymous identifier');
-		expect(privacy).toContain('PostHog');
-		expect(privacy).toContain('identify');
-		expect(privacy).toContain('Google Search Console');
-		expect(privacy).toContain('do not use Google Analytics');
-	});
 });

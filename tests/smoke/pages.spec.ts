@@ -176,10 +176,7 @@ const LEGAL_STATEMENTS = [
 		path: '/terms',
 		texts: ['Apache License 2.0', 'CC BY 4.0', site.dataAttribution, '"as is"'],
 	},
-	{
-		path: '/privacy',
-		texts: ['anonymous identifier', 'PostHog', 'Google Search Console'],
-	},
+	{ path: '/privacy', texts: ['PostHog', 'random visitor ID'] },
 	{
 		path: '/disclaimer',
 		texts: ['not affiliated with', 'Not for flight planning', 'Not investment advice'],
