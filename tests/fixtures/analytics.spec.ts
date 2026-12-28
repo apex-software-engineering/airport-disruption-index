@@ -10,7 +10,7 @@ import { LONG_HISTORY } from './scenarios';
  * bundle is built the way Next builds client code: only the literal `process.env.NEXT_PUBLIC_X` is
  * replaced, and `process.env` itself is empty.
  */
-const SITE = 'https://site.test';
+const SITE = 'https://airports.site.test';
 const POSTHOG = 'https://posthog.test';
 const LEAKY = '/?utm_source=news&utm_campaign=jane%40example.com&email=jane%40example.com&q=secret';
 
@@ -112,6 +112,29 @@ test('sends each event once, with allowed properties only', async ({ page }) => 
 	]);
 	expect(JSON.stringify([sent, urls])).not.toMatch(/jane|example|secret|find/);
 	expect(urls.every((url) => new URL(url).pathname.startsWith('/e/'))).toBe(true);
+});
+
+test('ignores a PostHog cookie of the parent domain, and repeats the source after a full load', async ({
+	page,
+}) => {
+	const parent = { distinct_id: 'parent-id', $device_id: 'parent-id', $user_state: 'anonymous' };
+	const value = encodeURIComponent(JSON.stringify(parent));
+	await page
+		.context()
+		.addCookies([{ name: 'ph_phc_dummy_posthog', value, domain: '.site.test', path: '/' }]);
+	const { sent } = await open(page);
+	await visit(page);
+	await expect.poll(() => names(sent)).toEqual(EVENTS);
+	await page.goto(`${SITE}/terms`);
+	await page.evaluate(() => (window as unknown as Analytics).analytics.trackPage('/terms'));
+	await expect.poll(() => names(sent)).toEqual([...EVENTS, '$pageview']);
+	expect(new Set(sent.map(({ properties }) => properties.distinct_id)).size).toBe(1);
+	expect(sent[0]?.properties.distinct_id).not.toBe('parent-id');
+	expect(sent.at(-1)?.properties).toMatchObject({
+		$current_url: `${SITE}/terms`,
+		$referring_domain: 'search.test',
+		utm_source: 'news',
+	});
 });
 
 test('counts the same events for a visitor who blocks site data', async ({ page }) => {

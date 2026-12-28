@@ -1,7 +1,7 @@
 /** The browser's PostHog events. The layout renders their only caller, and only with a key. */
 import type { PostHogConfig } from 'posthog-js';
 
-import { allowedEvent, analyticsConfig } from './analytics';
+import { allowedEvent, ANALYTICS_APP, analyticsConfig } from './analytics';
 
 /**
  * Explicit events only. The PostHog project is shared with other apps, so everything its settings
@@ -11,8 +11,10 @@ const OPTIONS: Partial<PostHogConfig> = {
 	defaults: '2026-08-30',
 	before_send: allowedEvent,
 	person_profiles: 'identified_only',
-	// Other apps under apexsofteng.com must not share this site's visitor ID.
+	// The visitor ID is this site's own. The cookie stays on this host, and its name differs from the
+	// default (the key all apps share), so another app's cookie on apexsofteng.com is not read.
 	cross_subdomain_cookie: false,
+	persistence_name: ANALYTICS_APP,
 	autocapture: false,
 	capture_pageview: false,
 	capture_pageleave: false,

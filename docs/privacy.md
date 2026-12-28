@@ -19,20 +19,26 @@ analytics is switched off, none of this is sent or stored.
 From the website we send:
 
 - each page you open on this site, without anything after a `?` or `#` in its address;
-- the domain of the site that linked you here, but not the page or what you searched for;
-- the campaign tags in the link you followed (`utm_source`, `utm_medium`, `utm_campaign`,
-  `utm_content`, `utm_term`), if it has any;
 - the first time this browser opens the index chart, the methodology or the API documentation;
 - clicks on links to the API and on our contact email address.
 
-Each event also carries the time, a random visitor ID and a random session ID. We do not connect
-these IDs to a name or build a profile of you. We do not record your screen, what you type, or your
-other clicks.
+Each of these events also carries the time, a random visitor ID, a random session ID and how you
+reached the site:
 
-PostHog's script keeps the visitor ID in a cookie and in this browser's storage so that a repeat
-visit is not counted as a new visitor. It also keeps the address of the page you arrived on and the
-page that linked you there, but only in your browser: we send only what is listed above. Clearing
-this site's data in your browser deletes all of it. If you block site data, the site still works.
+- the domain of the site that linked you here, but not the address of the page;
+- the campaign tags in the link you followed (`utm_source`, `utm_medium`, `utm_campaign`,
+  `utm_content`, `utm_term`), if it has any. Whoever made the link chose these words, and we send
+  them as they are, except that we drop a tag with anything but letters, digits, `.`, `_` and `-`.
+
+We do not connect the IDs to a name or build a profile of you. We do not record your screen, what
+you type, or your other clicks.
+
+PostHog's script keeps the visitor ID in a cookie and in this browser's storage to recognize a
+repeat visit. It also keeps the address of the page you arrived on and of the page that linked you
+there. Like any cookie, this is sent back to our own site with each request, but we do not send
+those full addresses to PostHog. Clearing this site's data in your browser deletes all of it. If you
+block some or all of this storage, the site still works, but a repeat visit may be counted as a new
+visitor.
 
 From the public API we record a small sample of successful requests: only which endpoint was called
 and when. Every caller shares one ID, so these events say nothing about who called.
