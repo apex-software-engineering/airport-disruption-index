@@ -11,7 +11,7 @@ afterEach(() => {
 async function methodologyAt(at: string) {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.setSystemTime(new Date(at));
-	return (await GET().json()) as Record<string, unknown>;
+	return (await (await GET()).json()) as Record<string, unknown>;
 }
 
 describe('/api/v1/methodology', () => {

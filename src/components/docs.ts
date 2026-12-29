@@ -20,6 +20,7 @@ export const DOC_ROUTES = {
 	sources: '/sources',
 	incidents: '/incidents',
 	terms: '/terms',
+	privacy: '/privacy',
 	disclaimer: '/disclaimer',
 	independence: '/independence',
 } as const;

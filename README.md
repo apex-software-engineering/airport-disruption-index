@@ -107,6 +107,15 @@ npm run dev
 npm run lint && npm run format:check && npm run type-check && npm test && npm run build
 ```
 
+### Analytics (optional)
+
+PostHog analytics is off unless both variables are set when the site is built. The names are in
+[`.env.example`](.env.example); do not commit values. The [privacy note](docs/privacy.md) lists what
+is sent, and `src/lib/analytics.ts` enforces it. Change both together.
+
+- `NEXT_PUBLIC_POSTHOG_KEY`: the public PostHog project key
+- `NEXT_PUBLIC_POSTHOG_HOST`: the PostHog ingestion host (US cloud is `https://us.i.posthog.com`)
+
 Deploys go to Vercel (`lexabus-projects/airport-disruption-index`) through the Vercel CLI until the
 Vercel GitHub app is installed. Build locally from a clean checkout so the API can report the
 deployed commit (`deployedCommit` in `/api/v1/methodology`; a remote CLI build has no `.git` and

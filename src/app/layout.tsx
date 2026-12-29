@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { Analytics } from '@/components/analytics';
+import { analyticsConfig } from '@/lib/analytics';
 import { footerLinks, site } from '@/lib/site';
 
 import './globals.css';
@@ -22,6 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
 	return (
 		<html lang='en'>
 			<body className='bg-page text-ink flex min-h-dvh flex-col antialiased'>
+				{analyticsConfig() !== null && <Analytics />}
 				<header className='border-line border-b'>
 					<nav className='mx-auto flex max-w-4xl flex-wrap items-baseline gap-x-6 gap-y-2 px-6 py-4 text-sm'>
 						<Link href='/' className='text-ink mr-auto font-semibold no-underline'>

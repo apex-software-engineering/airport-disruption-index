@@ -17,6 +17,7 @@ const PAGES = [
 	{ path: '/incidents', name: 'incidents', heading: 'Incidents' },
 	{ path: '/contact', name: 'contact', heading: 'Contact' },
 	{ path: '/terms', name: 'terms', heading: 'Terms of use' },
+	{ path: '/privacy', name: 'privacy', heading: 'Privacy' },
 	{ path: '/disclaimer', name: 'disclaimer', heading: 'Disclaimer' },
 	{ path: '/independence', name: 'independence', heading: 'Independence policy' },
 ] as const;
@@ -175,6 +176,7 @@ const LEGAL_STATEMENTS = [
 		path: '/terms',
 		texts: ['Apache License 2.0', 'CC BY 4.0', site.dataAttribution, '"as is"'],
 	},
+	{ path: '/privacy', texts: ['PostHog', 'random visitor ID'] },
 	{
 		path: '/disclaimer',
 		texts: ['not affiliated with', 'Not for flight planning', 'Not investment advice'],

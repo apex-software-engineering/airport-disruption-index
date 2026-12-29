@@ -1,12 +1,13 @@
 import { parseRoundId } from '@/lib/index/time';
 import { readReceipt, UnrecognizedReceipt } from '@/server/archive';
+import { withPublicApiAnalytics } from '@/server/analytics';
 import { json, problem } from '@/server/http';
 import { storeFromEnv } from '@/server/storage';
 import { roundCache } from '@/server/views';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+async function getRound(_request: Request, context: { params: Promise<{ id: string }> }) {
 	const { id } = await context.params;
 	if (parseRoundId(id) === null) return problem(400, `invalid round id ${id}`);
 	const receipt = await readReceipt(storeFromEnv(), id).catch(unrecognized);
@@ -15,6 +16,8 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 	if (receipt === null) return problem(404, `no round ${id}`);
 	return json(receipt, roundCache(receipt));
 }
+
+export const GET = withPublicApiAnalytics('/api/v1/rounds/{id}', getRound);
 
 /** A receipt this deployment cannot validate is a 422, not a crash; anything else still throws. */
 function unrecognized(error: unknown): 'unrecognized' {
