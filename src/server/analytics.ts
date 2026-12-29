@@ -45,7 +45,7 @@ function recordApiUse(endpoint: string): void {
 	if (config === null || !isSampled()) return;
 	const send = async () => {
 		try {
-			await fetch(new URL('/i/v0/e/', config.host), {
+			const response = await fetch(new URL('/i/v0/e/', config.host), {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
@@ -58,6 +58,7 @@ function recordApiUse(endpoint: string): void {
 				cache: 'no-store',
 				signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
 			});
+			if (!response.ok) console.error(`PostHog refused an API event: ${response.status}`);
 		} catch {
 			// PostHog is down, slow or misconfigured: the event is lost, nothing else.
 		}

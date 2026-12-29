@@ -67,6 +67,14 @@ describe('withPublicApiAnalytics', () => {
 		await sending;
 	});
 
+	it('logs the status when PostHog refuses the event', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		posthog.mockResolvedValue(new Response(null, { status: 401 }));
+		await GET();
+		await after.mock.calls[0]?.[0]();
+		expect(log).toHaveBeenCalledWith('PostHog refused an API event: 401');
+	});
+
 	it('swallows a failing PostHog and a missing request scope', async () => {
 		posthog.mockRejectedValue(new Error('down'));
 		await GET();

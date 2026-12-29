@@ -57,7 +57,8 @@ const ALLOWED: Record<string, (value: unknown) => string | undefined> = {
 	distinct_id: id,
 	$session_id: id,
 	$current_url: pageUrl,
-	$referring_domain: plain(/^(\$direct|[\w.:-]{1,253})$/),
+	// A host name: an IP address, or a host with a port, is dropped.
+	$referring_domain: plain(/^(\$direct|(?=.*[a-z])[\w.-]{1,253})$/i),
 	utm_source: campaignTag,
 	utm_medium: campaignTag,
 	utm_campaign: campaignTag,

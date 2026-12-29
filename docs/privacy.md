@@ -14,7 +14,8 @@ or any other personal details.
 ## Visitor analytics
 
 We count visits with PostHog, a service that stores the events on servers in the United States. When
-analytics is switched off, none of this is sent or stored.
+analytics is switched off, nothing new is sent or stored, but a cookie set earlier stays until it
+expires or you clear this site's data.
 
 From the website we send:
 
@@ -30,15 +31,16 @@ reached the site:
   `utm_content`, `utm_term`), if it has any. Whoever made the link chose these words, and we send
   them as they are, except that we drop a tag with anything but letters, digits, `.`, `_` and `-`.
 
-We do not connect the IDs to a name or build a profile of you. We do not record your screen, what
-you type, or your other clicks.
+We do not connect the IDs to a name or build a profile of you. We do not record your screen,
+anything you type on this site, or your other clicks.
 
 PostHog's script keeps the visitor ID in a cookie and in this browser's storage to recognize a
 repeat visit. It also keeps the address of the page you arrived on and of the page that linked you
-there. Like any cookie, this is sent back to our own site with each request, but we do not send
-those full addresses to PostHog. Clearing this site's data in your browser deletes all of it. If you
-block some or all of this storage, the site still works, but a repeat visit may be counted as a new
-visitor.
+there, with any Facebook click ID in the first and any search words in the second. Like any cookie,
+the visitor ID cookie is sent back to our own site with each request, and it can carry these too. We
+do not send those full addresses, click IDs or search words to PostHog. Clearing this site's data in
+your browser deletes all of it. If you block some or all of this storage, the site still works, but
+a repeat visit may be counted as a new visitor.
 
 From the public API we record a small sample of successful requests: only which endpoint was called
 and when. Every caller shares one ID, so these events say nothing about who called.
