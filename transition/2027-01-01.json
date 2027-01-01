@@ -1,0 +1,313 @@
+{
+	"schema": "adi.transition-pin/1",
+	"release": {
+		"methodologyVersion": "2.0.0",
+		"parameterHash": "a9fa10889b35417090d909d4f60d9cb9b429a9703d1b626c1c0a95182b7a76e6"
+	},
+	"window": {
+		"start": "2027-01-01T00:00:00.000Z",
+		"end": "2027-01-01T05:00:00.000Z"
+	},
+	"rounds": [
+		{
+			"roundId": "2027-01-01T00:00Z",
+			"receiptHash": "1b87d21f3868c9a583778239606f34e2e35444aef77ac8685a3e70c732bf64df",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:05Z",
+			"receiptHash": "39d13b4c47b101b085eb2711e836b550db22d652c40859ff5209238ee28121a8",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:10Z",
+			"receiptHash": "2e1ca84f19572ecce65ff3f8d068d81252dc00f455b43a21faa3c7d9d894a3e0",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:15Z",
+			"receiptHash": "4afa34116035dc8c9db68ec1d72fc5e4030aef2017310856578c64a3e945b8d3",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:20Z",
+			"receiptHash": "da5aeb0053f887718b1c223e63fd3c23b4ca161d595f658b0345a9985f64757a",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:25Z",
+			"receiptHash": "10604005f45cb4daadd40f6b084514081eaac067b94127c82eabc1b5a862d7fe",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:30Z",
+			"receiptHash": "ab33fe341d19cde5db0e8881c7c9d5e49555a1a64c58601afc025cfeb5532be6",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:35Z",
+			"receiptHash": "05bec5bf468f0e0ac7b2cf19d53eb7256a298a81c3cbdea422b2e71443f7893d",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:40Z",
+			"receiptHash": "ef29b901d98954cd75c3d218ae1dab92a0092f2e7d317fd13ab5febdda42caab",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:45Z",
+			"receiptHash": "067693c0a8ec5f2f0784c981fe036c93fd59064ac1b9083f222c242a99320f76",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:50Z",
+			"receiptHash": "a466ca418ff52ed9c99403ffe5760a7d683cb61437dc514088f9f4919c49d0bb",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T00:55Z",
+			"receiptHash": "a6313e59929025492f10671bdf6f3da215266445a62d04efc94e691c2bf85630",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:00Z",
+			"receiptHash": "fbd0fee0fe8fe82bbdb427a762c4fcfdf96de816353df7d1bd457bd0e1ebd358",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:05Z",
+			"receiptHash": "d06d026efb6443c372de53098090c5838b3e72983158992a4d2399b1345a8848",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:10Z",
+			"receiptHash": "9b114c502638e851e7d8bdb99ed91d4cc5f1f163ab5001fff20fc39e3e9849ec",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:15Z",
+			"receiptHash": "40ee6bf11d104ea511ef5b56ee44bcada79f118a93f242f2a9984cdc40860170",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:20Z",
+			"receiptHash": "ac93a6e2165468d3b8a4889f6385de8511a64d882280c535ea598bdc55d17ec2",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:25Z",
+			"receiptHash": "bd6b77c3ac996970784c0309e68b46bc749f814c7889bf3378b95161afcdbe93",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:30Z",
+			"receiptHash": "44b3eb06c8243aa78b0d46c15f935bd8ec203f35e873679b7e6a6d863ec5b1e5",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:35Z",
+			"receiptHash": "7ad863b97d5c3f02e66214848f86307f939d06b58933ea37b3821710af44c6db",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:40Z",
+			"receiptHash": "895dcd202974821df5ef7aa329e4358292cf1e18ba32b144f5346d833545cdf5",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:45Z",
+			"receiptHash": "d572c73a8e9373570d0bc7d3a21537e9291c65da995663215d5e5a8e215453ec",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:50Z",
+			"receiptHash": "bf38c62782fba257935c97490632071d7c5de194032c3231e750bc3178cfcf91",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T01:55Z",
+			"receiptHash": "d2761aa909e4c216b712a9cba31b7118edb25541e63f546ccd6803878c192203",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:00Z",
+			"receiptHash": "f5118d8ec197707bc4c6d2b4161ce7a18bb301c5a0d7d816f028ce37714ea334",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:05Z",
+			"receiptHash": "369e6bfe8ed949f3b78018b17024466bcb19fe8501cafc6314bbc16bbfa0c7bc",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:10Z",
+			"receiptHash": "b60b9622aea01cd304b8dbbe5f12a9784928de5d0d7ae41d1fafce12514343ed",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:15Z",
+			"receiptHash": "7fc3c9c67273765f42b102d380e09c0d99bd0bbca8e1acd8c55dac4312644d78",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:20Z",
+			"receiptHash": "e94aa9e5e38da6901f0c66a14d5fbfe60f34b2e3f9d03a4a9acdce7b52826545",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:25Z",
+			"receiptHash": "3d9c2d94dd5a0e39b1f3d63d1433d209a56e5ef9543e3c33b76d4329796e5e14",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:30Z",
+			"receiptHash": "5c2a0b98683f809a434866b2d9b54d33a7ac538ec97c99f6d1847d95c12d537b",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:35Z",
+			"receiptHash": "b8ecc819f4ec02c1b2ad42a5aa1219801c81d613b15c3afc28ea178a72af75d9",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:40Z",
+			"receiptHash": "e8c5616019b8d095e951b2b1906fa71bc05df72b908abea1750b622f6ef6eab0",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:45Z",
+			"receiptHash": "7f11640509ea6e7ab63703325abb6794cef872c346111c12c874b6e55f3c1412",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:50Z",
+			"receiptHash": "8aa8c97793f035d150b05a0e38111f2ff62ec1223bed6bb4a59573c41a135748",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T02:55Z",
+			"receiptHash": "f52c3b9196508e4a638dd84876b9f93d0e3ca7da781e3d09bc4b66de71aa7416",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:00Z",
+			"receiptHash": "369441705d7d6c5794f4fb30712d9d7436cc2f4e86aca7952f25377fc4662054",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:05Z",
+			"receiptHash": "9f61b56e8e9678befc8e42c065cd0791f175b494aaaea6cce83c6edaefa05d5a",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:10Z",
+			"receiptHash": "ec07a8aef4ec4655b43cf39431a3940c5de85ef506d709a76d6a11777902240d",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:15Z",
+			"receiptHash": "92bd2d139cf8251de33c0ce264a342639962aa4b7d84b5b4fe7d0733ecea521a",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:20Z",
+			"receiptHash": "f2a1428fd4b3e5ea6dc6c4ad9811193c689670c48a5d5ac1d4b27adffd78e0db",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:25Z",
+			"receiptHash": "7959666650404d187f9577782c30903676587fa742c6b28d946da3db201122de",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:30Z",
+			"receiptHash": "9658fa72852b74e9d9c7bdfaef3561c4b1c2b01130803e82fbc67d17a61c3888",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:35Z",
+			"receiptHash": "2ff879e96b66750a5f25ebc6ad49531a43e64e5861ff5be7ee3081f791c7ff61",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:40Z",
+			"receiptHash": "d1d09571c9814cf15687e6dad7812cf9d3363ae780df25b6935367cddc0b2fec",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:45Z",
+			"receiptHash": "c7a5736bc33e5a3c23ec5b544aa6f88540dd212f220870ce90ce59932fdea396",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:50Z",
+			"receiptHash": "f92de3fb785af3e94df4084696e83da890b0c12b73171fcf2915df4630036e30",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T03:55Z",
+			"receiptHash": "1af97b4c41a62d0eb40370acfe88d4a6834623e96c61e65fe730c5d03aa78a5e",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:00Z",
+			"receiptHash": "badd694809678777a20a9124c715662cbdc0108d50eb6e5ce0ea9a21408b501b",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:05Z",
+			"receiptHash": "c9d39ab74b3e94114ba081f3cc11585bef72cf66aaf0bd3e512852b1ca84e84d",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:10Z",
+			"receiptHash": "2f6b6058704286a8ae46164594e24b1d503c8faba3a967e76fc1ea589d4095d9",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:15Z",
+			"receiptHash": "8742c7aca806245a9400b49bf3467e99caed8343a639d542d1c7cb9d69276116",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:20Z",
+			"receiptHash": "bdd3e0499cd4a75eaf50ee88d35a4cc17a19e3eb40761accd605439e2c56e9fc",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:25Z",
+			"receiptHash": "8db23286a26568a9ce923233b42e40e2c2db00faea135655ebaf5cf34c430f60",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:30Z",
+			"receiptHash": "37808b1c7bd7c309a1dec969447a030df6f0d4e06a421cfb9861e17b6fc72948",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:35Z",
+			"receiptHash": "ebd3a160bbcf75b21369f7e98fe3711086a8f61d19f9fccda906d2c918ee7d25",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:40Z",
+			"receiptHash": "a92b91fe95075694fe7fdb89e446951f6e45d08265bd6e25f61fda42974d466f",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:45Z",
+			"receiptHash": "30a9f64f8e461441d7a1b301be534a51d590cef394e8eb8ca500c6a6c89f3dc9",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:50Z",
+			"receiptHash": "0c07a4f7289b748c22717782769db2bbcd4f0e345465027739c3725cf24ea1c9",
+			"status": "valid"
+		},
+		{
+			"roundId": "2027-01-01T04:55Z",
+			"receiptHash": "7b8ac52186c141f301c2530414faf9008934a9633ce38c0c27d9e4fb26cb6c6f",
+			"status": "valid"
+		}
+	]
+}
